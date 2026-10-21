@@ -16,6 +16,34 @@
 
 Source: Google Cloud Blog "The ultimate Nano Banana prompting guide" + Google DeepMind prompt guide
 
+## Google's current guidance (read 2026-10-21, paraphrased) — start from [stills-prompting.md](stills-prompting.md)
+
+Sources: [Gemini image generation docs](https://ai.google.dev/gemini-api/docs/image-generation) ·
+[prompting blog post (2.5 era)](https://developers.googleblog.com/en/how-to-prompt-gemini-2-5-flash-image-generation-for-the-best-results/) ·
+[Gemini image best practices](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/gemini-image-generation-best-practices)
+
+- **Describe the scene, don't list keywords:** a narrative paragraph beats disconnected words. Be specific about materials
+  and parts, and say what the image is for ("a header photo for a B2B blog post").
+- **Photoreal shape** (Google's template, paraphrased): *A photorealistic [shot type] of [subject], [action / expression],
+  in [environment]. Lit by [lighting], giving a [mood] feel. Captured with [camera / lens], showing [textures / details].
+  [Aspect ratio] format.* Fill the slots with the natural defaults, not with "golden hour" and "85mm bokeh".
+- **Realism steer from Google's own gallery:** say it is a captured photo, not a miniature or a render.
+- **Negatives:** there is no negative-prompt field. Describe the positive version ("an empty, deserted street").
+- **Text:** quote it, describe the font in words, and add "no other text". Nano Banana Pro is the pick for dense or
+  professional typography. Complex text can need a retry or two.
+- **Edits:** "Using the provided image, change only [element] to [new]. Keep everything else exactly the same, preserving
+  the original style, lighting and composition." To combine images: "take [element] from image 1 and place it on
+  [element] from image 2", with lighting and shadows adjusted to match. When adding a reference to an edit, say
+  "do not change the input aspect ratio" (with mixed ratios, the output follows the last image; documented for 2.5).
+- **References (current table, verify before relying on it):** 2.1 and 2 take up to 10 object and 5 character refs; Pro takes 6
+  object and 3 style refs; Lite takes 14 object and 4 character refs; 14 images is the hard cap. (The older numbers in the specs table
+  below came from an earlier guide.)
+- **Sizes:** 1K default, 2K, 4K, always with an uppercase K ("1k" is rejected). 512 exists only on Nano Banana 2, not on 2.1.
+  Lite is 1K only. On this Mac, `google-genai` 1.47 has no `image_size`, so `--size` is ignored and the output is about 1K.
+- **2.1 specifics:** it is Google's recommended workhorse. Thinking is always on (2.1 defaults to `medium`), and
+  Google Search + Image Search grounding help with real places. Multi-turn chat is Google's recommended way to iterate.
+  After many edits, features drift: start a fresh turn with the full character description. Every output carries SynthID.
+
 ## Models
 
 | Model | API ID | Base | Speed | Text Rendering |

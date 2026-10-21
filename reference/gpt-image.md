@@ -10,6 +10,13 @@ Script: `scripts/generate_image_gpt.py` (openai SDK ≥ 2.0, `OPENAI_API_KEY`). 
 `--prompt --output --ref --edit --aspect --size --skip-existing`, plus `--quality --mask --transparent --n --model --no-fallback`.
 A/B tool: `scripts/compare_image_models.py`.
 
+**Not satisfied with a Sunburst still?** (added 2026-10-21) Sunburst stays the default and the first try. After a rejection,
+offer Nano Banana 2.1 or FLUX 3 Image as a retry, or run them side by side with
+`scripts/generate_image_variants.py --keep <rejected.png> --models nb21,flux3 --out variants/x`, which writes a pick page (Version A/B/C).
+See [flux3-image.md](flux3-image.md#not-satisfied--the-picker). First test (Stockholm blog header, 2K):
+Sunburst followed the brief best (gaze, clean screen, 31 s, ≈ $0.04). FLUX 3 had more pixels and recognisable landmarks
+but turned the gaze to the window and invented screen text (71 s, ≈ $0.10).
+
 ## Models (updated 2026-09-11)
 
 | `--model` | API id (snapshot) | Use it for | Status on our keys |
@@ -81,6 +88,25 @@ Cost: token-billed. Measured on Sunburst (default) at 1K: low ≈ $0.006 (~10 s)
 Rate limit tier 1 = 5 images/min — parallelize at most 4 stills at a time.
 
 ## Prompting GPT Image (2 and 2.5 — same fundamentals)
+
+**Start every still from [stills-prompting.md](stills-prompting.md)** (the default brief: skeleton, natural-by-default
+values, positive keep-outs, the AI-tell check). Points from OpenAI's 2.5 guide (read 2026-10-21) that the notes below didn't have yet:
+- **Quality before rewording:** when a result falls short, test the next quality level up first (`high` → `xhigh`; `max`
+  only when it fixes an unmet requirement), then test lower levels to win back latency. Use the same prompt and size.
+- **Natural people:** OpenAI's own wording is "honest and unposed", with no glamorization and no heavy retouching. For
+  documentary looks it also avoids "cinematic lighting", dramatic colour grading and stylized composition. "iPhone photo"
+  and "taken on a real camera" are listed as realism switches.
+- **Copy blocks:** put required text in its own labelled block ("Include ONLY this text, verbatim: …") and add "no extra
+  text, no watermarks, no unrelated logos". Text can still struggle with exact placement, so check it.
+- **Identity edits:** lock face, skin tone, body shape, pose, hairstyle, expression and proportions, then name the one thing
+  that changes. For a recurring character, restate its defining details every time ("same facial features, proportions
+  and colours; do not redesign"); "same as before" alone drifts.
+- **Masks are hints, not stencils:** the model may not follow the mask's exact shape. A mask applies only to the first image,
+  must match its size and format, and needs an alpha channel. For pixel-identical regions, composite.
+- **`input_fidelity`:** OpenAI says to omit it on gpt-image-2. The 2.5 pages don't mention it, so the script doesn't send it.
+  Test before adding it.
+- **Blocked:** `moderation_blocked` / `image_generation_user_error` means change the input; never auto-retry it unchanged.
+- **Measure an edit chain as a whole**, not step by step, and repeat a request to see how consistent it is.
 
 The 2.5 guide reuses the GPT Image 2 prompts word for word: **our existing prompts carry over unchanged** for the first
 comparison. What the guide says, in the order that matters for films:

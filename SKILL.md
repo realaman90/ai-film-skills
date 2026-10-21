@@ -1,14 +1,14 @@
 ---
 name: ai-film-studio
 description: |
-  AI film production studio with pre-built scripts: analyze inspiration/reference videos (Gemini), write script + storyboard, generate stills (GPT Image 2.5 Sunburst by default; Flare for previs; GPT Image 2 / Seedream 5 / Nano Banana 2.1 as fallbacks), video (Gemini Omni 1.1 Flash, FLUX 3 Video, Seedance 2.5/2.0, LTX 2.5/2.3; Veo 3.1 fallback), audio (ElevenLabs), and assemble the final cut with HyperFrames (HTML→MP4; replaced Remotion) or ffmpeg.
+  AI film production studio with pre-built scripts: analyze inspiration/reference videos (Gemini), write script + storyboard, generate stills (GPT Image 2.5 Sunburst by default; Flare for previs; when a still is rejected, offer Nano Banana 2.1 and FLUX 3 Image — or run all three in parallel and let the person pick; GPT Image 2 / Seedream 5 as fallbacks), video (Gemini Omni 1.1 Flash, FLUX 3 Video, Seedance 2.5/2.0, LTX 2.5/2.3; Veo 3.1 fallback), audio (ElevenLabs), and assemble the final cut with HyperFrames (HTML→MP4; replaced Remotion) or ffmpeg.
   Also: motion design for a CONCEPT — explain an idea, mechanism or decision as a motion video (three.js + kinetic type, song-led lyric video or narrated), with or without a reference video; the skill pitches the concept itself when there is no reference, writes and generates the song (ElevenLabs lyrics), SFX and the three.js scene contract.
-  Use when: creating short films, ads, product promos, brand films, social reels, concept / explainer / motion-design videos, lyric videos, storyboards, video scenes, voiceovers, music, songs with lyrics, sound effects, or any AI-powered media creation — especially "make one like this reference video" or "explain this idea as a video".
-  Trigger words: film, movie, video, ad, commercial, promo, product video, reel, storyboard, animate, scene, voiceover, narration, soundtrack, song, lyrics, lyric video, clip, short film, inspiration video, reference video, motion design, motion video, explainer, concept video, three.js.
+  Use when: creating short films, ads, product promos, brand films, social reels, concept / explainer / motion-design videos, lyric videos, storyboards, video scenes, voiceovers, music, songs with lyrics, sound effects, single photoreal stills (blog headers, social post images, campaign photos, product shots), or any AI-powered media creation — especially "make one like this reference video" or "explain this idea as a video".
+  Trigger words: film, movie, video, ad, commercial, promo, product video, reel, storyboard, animate, scene, voiceover, narration, soundtrack, song, lyrics, lyric video, clip, short film, inspiration video, reference video, motion design, motion video, explainer, concept video, three.js, photo, image, still, blog header, hero image.
 user-invocable: true
 metadata:
   author: realaman90
-  version: "2.4.0"
+  version: "2.5.0"
   homepage: "https://github.com/realaman90/skills"
 ---
 
@@ -32,6 +32,7 @@ Classify the deliverable first. Only the last two rows need generative video mod
 | **Existing footage** that needs captions or graphic packaging | `/embedded-captions` (subtitles) · `/talking-head-recut` (titles, lower-thirds, callouts) | footage untouched |
 | A **deck / presentation** | `/slideshow` | navigable deck, not a render |
 | **Beat-synced cut of images/clips to a music track** | `/music-to-video` | beat grid drives the edit |
+| **Single still or image set** — blog header, social post image, campaign photo, product shot, storyboard frame (no motion) | this skill's still scripts only: write the prompt from [`reference/stills-prompting.md`](reference/stills-prompting.md), generate with Sunburst, run the AI-tell check, offer the picker on rejection | the default brief makes short asks come out natural; no video model needed |
 | **Film / ad / promo / reel with generated footage** | this skill, Steps 0–7 | needs stills + video models |
 | **Hybrid**: generated plates *plus* heavy graphics (kinetic type over AI footage, data callouts, shader transitions) | Steps 0–5 here for the clips, then `/hyperframes-animation` blueprints + `/hyperframes-core` instead of `build_hyperframes_timeline.py` | the simple timeline builder only does cards, overlays, captions and crossfades |
 
@@ -75,7 +76,9 @@ Words carry the story; labels carry the exact numbers. Show the failure path. En
 | Faster previs / coverage, or the old model | `--model flare` (2.5 small model, ~12 s) · `--model 2` (GPT Image 2); a key without 2.5 access falls back to `gpt-image-2` automatically |
 | **A/B image models before switching** | `python scripts/compare_image_models.py --prompt "..." [--ref r.png] --quality medium --runs 2 --out refs/ab/x` → `compare.html` |
 | Still via Seedream 5 (BytePlus; feeds Seedance faces) | `python scripts/generate_image_byteplus.py --prompt "..." --output scene.png` |
-| Still via Nano Banana 2.1 (fallback) | `python scripts/generate_image_gemini.py --prompt "..." [--model nb2\|pro\|lite] --output scene.png` |
+| Still via Nano Banana 2.1 (alternative) | `python scripts/generate_image_gemini.py --prompt "..." [--model nb2\|pro\|lite] --output scene.png` |
+| Still via FLUX 3 Image (alternative; BFL) | `python scripts/generate_image_flux.py --prompt "..." [--ref r.png] [--edit src.png] --aspect 16:9 --size 2K --output scene.png` |
+| **Not satisfied → versions side by side** | `python scripts/generate_image_variants.py --prompt "..." --size 2K --out variants/x` (Sunburst + Nano Banana 2.1 + FLUX 3 in parallel → `pick.html`) · `--keep rejected.png --models nb21,flux3` · lock in: `--pick variants/x B --output scene.png` |
 | **Video from still (Gemini Omni)** | `python scripts/generate_video_omni.py --prompt "..." --image scene.png --duration 6 --output scene.mp4` |
 | Omni first + last frame / subject refs | `--image start.png --last-frame end.png` · `--ref char.png --ref prop.png` (address as `<IMAGE_REF_0>`) |
 | Omni draft → upscale / extend / edit | `--resolution 360p` then `--upscale draft.mp4 --resolution 4k` · `--extend clip.mp4` · `--edit clip.mp4` · `--previous <id>` |
@@ -112,7 +115,8 @@ Words carry the story; labels carry the exact numbers. Show the failure path. En
 | Validate composition | `(cd /tmp/my-film/film && npx --yes hyperframes@0.8.27 check)` |
 | Snapshot frames (no render) | `scripts/snapshot_hyperframes.sh /tmp/my-film/film 0.5,4,9` |
 | **Render final film** | `scripts/render_hyperframes.sh /tmp/my-film/film renders/film.mp4 [--quality draft] [--format gif]` |
-| Prompting: images | [reference/gpt-image.md](reference/gpt-image.md) · [reference/seedream.md](reference/seedream.md) · [reference/nano-banana.md](reference/nano-banana.md) (fallback) |
+| **Prompting: images — start here** | [reference/stills-prompting.md](reference/stills-prompting.md) (default brief for every model: skeleton, natural-by-default values, positive keep-outs, AI-tell check) |
+| Prompting: per image model | [reference/gpt-image.md](reference/gpt-image.md) · [reference/flux3-image.md](reference/flux3-image.md) (alternative + picker) · [reference/nano-banana.md](reference/nano-banana.md) (alternative) · [reference/seedream.md](reference/seedream.md) |
 | Prompting: video | [reference/omni.md](reference/omni.md) · [reference/flux3.md](reference/flux3.md) · [reference/flux3-camera.md](reference/flux3-camera.md) (camera & style vocabulary) · [reference/ltx.md](reference/ltx.md) · [reference/seedance.md](reference/seedance.md) · [reference/veo.md](reference/veo.md) (fallback) |
 | **Camera angles (every model)** | [reference/camera-angles.md](reference/camera-angles.md) — angle = height · pitch · roll · facing · whose eyes; 19 cards: story job, what to write, the model's wrong cousin and its tell |
 | Voice / music / SFX | [reference/elevenlabs.md](reference/elevenlabs.md) |
@@ -144,7 +148,7 @@ node --version                    # 22+ for HyperFrames (npx fetches hyperframes
 - `ELEVENLABS_KEY`, `ELEVENLABS_VOICE` — ElevenLabs (voice, music, SFX)
 - `ARK_API_KEY` — BytePlus Ark (Seedance 2.5/2.0, Seedream 5)
 - `LTXV_API_KEY` — LTX (Lightricks)
-- `BFL_API_KEY` — Black Forest Labs (FLUX 3 Video; https://dashboard.bfl.ai). Local files go inline as base64, no S3 needed.
+- `BFL_API_KEY` — Black Forest Labs (FLUX 3 Video + FLUX 3 Image; https://dashboard.bfl.ai). Local files go inline as base64, no S3 needed.
 - `S3_BUCKET`, `S3_REGION` (+ optional `S3_PUBLIC_URL`, `S3_PREFIX`) — Amazon S3; hosts local images/videos as URLs for Seedance/Seedream (`scripts/media_host.py check` to verify). Standard `AWS_*` credentials or `AWS_PROFILE`.
 
 ---
@@ -246,6 +250,10 @@ from the brief (e.g. "product at 10–15 % of frame, never macro on the pump/log
 
 ### Step 2: Reference Images
 
+Every still prompt in Steps 2–3 is written from [reference/stills-prompting.md](reference/stills-prompting.md) (the default
+brief, natural by default). The film's `STYLE_LOCK` overrides its defaults wherever the two disagree (an archival era, a
+polished campaign look). Before showing any still, run its AI-tell check (§6).
+
 ```bash
 # Character sheet (1:1, clean background)
 python scripts/generate_image_gpt.py --prompt "Character reference sheet. Front-facing portrait of: [CHARACTER LOCK]. Neutral background." --output refs/character.png --aspect 1:1 --quality high
@@ -274,6 +282,14 @@ Consistency checklist: same face / same room layout / same props / same light di
 Angle check per still: the tell list in [reference/camera-angles.md](reference/camera-angles.md#review-check-the-tell) —
 once a still goes to image-to-video it owns the angle, so fix a drifted angle here, not in the clip.
 **Do not generate video until ALL stills are approved.** (Stills cost cents; clips cost dollars.)
+
+**Not satisfied with a still?** Sunburst stays the first try. After one rejection that a prompt fix won't solve (the
+look or feel is wrong, not a detail), offer two routes in one question: (a) retry in one alternative —
+`generate_image_gemini.py` (Nano Banana 2.1) or `generate_image_flux.py` (FLUX 3 Image) — or (b) **versions side by side**:
+`generate_image_variants.py --keep <rejected.png> --models nb21,flux3` runs both alternatives in parallel and writes
+`pick.html` (Version A = the rejected still, B, C). Send the page (the whole folder) to the person and lock in their letter with
+`--pick DIR <letter> --output <path>`. Same prompt for every model. A missing key skips that model and the page says so.
+Prompting notes for FLUX 3: [reference/flux3-image.md](reference/flux3-image.md).
 
 ### Step 4: Video Clips
 
@@ -468,6 +484,7 @@ threshold, Nano Banana geometry drift) and fixes.
 
 ## Prompting Cheat Sheet
 
+- **Images (all models) — default brief:** USE + MEDIUM → SUBJECT + ACTION (gaze, hands) → SETTING → LIGHT → 3–6 DETAILS → CAMERA → positive KEEP-OUT, in sentences. Natural by default: available or overcast light, phone or 35 mm, mid-action, faces partly turned, clutter, one landmark partly hidden; no golden hour, postcard view or quality tags unless asked. Then the AI-tell check. See [reference/stills-prompting.md](reference/stills-prompting.md).
 - **Images (GPT Image 2 / 2.5):** `[Subject + adjectives] + [Action] + [Location] + [Composition/Camera] + [Light] + [STYLE_LOCK]` — full sentences, brief an art director; labelled SCENE / SUBJECT / DETAILS / CONSTRAINTS for complex frames. Quote any on-image text and say how often it appears (*the label reads "NORRA", exactly once*). Name what each `--ref` is for. Edits: "change only X" + the preserve list, one change per turn, previous output as the next `--edit`. Same prompts work on 2.5 — compare before rewriting. See [reference/gpt-image.md](reference/gpt-image.md).
 - **Camera angles (every model):** write the angle as what the frame shows — camera height against the subject's eyes, the tilt, what sits above and below the head, how many eyes show — then ban the model's usual cousin (*not top-down*, *the camera does not rotate*, *no part of him in frame*). Visible evidence beats degrees and mood words. Cards, drift table and review list: [reference/camera-angles.md](reference/camera-angles.md).
 - **Gemini Omni:** *"In a single continuous shot, [camera rig + move]. [What changes, with timing: 'after 3 seconds ...']. [Light]. Audio: [what you want] — no music / no dialogue if unwanted."* Refs as `<IMAGE_REF_n>`. Edits: short + *"Keep everything else the same."* See [reference/omni.md](reference/omni.md).
@@ -493,6 +510,8 @@ threshold, Nano Banana geometry drift) and fixes.
 | Highlight rings / cursor off the UI element | never guess: `measure_ui.py` and map css → frame |
 | Omni clip too short / long | there is no duration field — `--duration N` writes it into the prompt; chain `--extend` for > 10 s |
 | GPT Image rate limit (5 img/min tier 1, same for 2.5) | generate ≤4 stills in parallel; use `--quality medium` for coverage |
+| FLUX 3 Image ignored part of the brief | read `expanded_prompt` in `<output>.json` (FLUX rewrites the prompt); restate the missed point plainly; quote any screen/sign text exactly. 422 = an unsupported field (no seed/width/negative prompt) |
+| Picker shows "Not generated: GEMINI_API_KEY …" / `API_KEY_INVALID` | that model's key is missing or revoked on this machine; the other versions are still valid — fix the key, then rerun with `--models nb21` into a new `--out` |
 | Seedance `InputImageSensitiveContentDetected` | photoreal face → use Omni/LTX, or Seedream 5 text-only still → Seedance ([reference/seedance.md](reference/seedance.md)) |
 | `media_host: no hosting configured` / S3 upload failed | set `S3_BUCKET` + `S3_REGION` in `~/config.env`, run `python scripts/media_host.py check`; without `S3_PUBLIC_URL` the script hands Ark a 24 h presigned URL (bucket can stay private) |
 | Seedance `InvalidParameter.TaskTypeConstraint/Mismatch` | edit/extend/first-frame need `ratio=adaptive` (script forces), edit needs `duration=-1` and edit/remove/replace words in the prompt |

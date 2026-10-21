@@ -81,8 +81,8 @@ def main():
         buf = io.BytesIO()
         source.save(buf, format="PNG")
         contents.append(types.Part.from_bytes(data=buf.getvalue(), mime_type="image/png"))
-    elif args.ref:
-        # Reference mode: load reference images
+    if args.ref:
+        # Reference images (after the edit source when both are given, same order as the GPT / FLUX scripts)
         for ref_path in args.ref:
             ref_img = Image.open(ref_path)
             contents.append(ref_img)

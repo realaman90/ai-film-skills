@@ -82,7 +82,8 @@ LETTERS = "ABCDEFGHIJ"
 
 
 def find_key(name):
-    """Env, else the box's /srv/projects/.secrets/*-shared.env, else the skill's config.env (same order as the scripts)."""
+    """Env, else the box's /srv/projects/.secrets/*-shared.env, else the skill's config.env (same order as the scripts).
+    Returns the value (kept in memory and handed to the child's environment; never printed)."""
     if os.environ.get(name):
         return os.environ[name]
     import glob
@@ -91,8 +92,10 @@ def find_key(name):
             for line in open(f):
                 s = line.strip()
                 s = s[7:] if s.startswith("export ") else s
-                if s.startswith(name + "=") and s.split("=", 1)[1].strip().strip('"').strip("'"):
-                    return "set"
+                if s.startswith(name + "="):
+                    val = s.split("=", 1)[1].strip().strip('"').strip("'")
+                    if val:
+                        return val
         except OSError:
             pass
     return ""
@@ -100,6 +103,18 @@ def find_key(name):
 
 def key_present(env):
     return bool(find_key(env) or (env == "BFL_API_KEY" and find_key("FLUX_API_KEY")))
+
+
+def child_env():
+    """The children's environment: ours plus any key found only in a secrets/config file, so scripts that read
+    only os.environ (ai-film-studio's) see the same keys the runner checked."""
+    env = dict(os.environ)
+    for name in ("OPENAI_API_KEY", "GEMINI_API_KEY", "BFL_API_KEY"):
+        if not env.get(name):
+            v = find_key(name)
+            if v:
+                env[name] = v
+    return env
 
 
 def build_cmd(key, out, args):
@@ -145,6 +160,21 @@ def public_ref(p):
     return p
 
 
+def error_summary(text, code):
+    """One readable line from a child's output: the API's own message if there is one (scripts often dump a
+    multi-line JSON error body, whose last lines are just brackets), else the last meaningful line."""
+    m = re.search(r"""["']message["']\s*:\s*["']([^"']{6,300})""", text)
+    status = re.search(r"\b(HTTP \d{3}|[45]\d\d [A-Z_]{4,}|API_KEY_INVALID|RESOURCE_EXHAUSTED|PERMISSION_DENIED|"
+                       r"Request Moderated|Content Moderated|moderation_blocked)\b", text)
+    if m:
+        return ((status.group(1) + ": " if status else "") + m.group(1).strip())[:400]
+    lines = [ln.strip() for ln in text.splitlines()
+             if ln.strip() and "Warning" not in ln and re.search(r"[A-Za-z]{3}", ln)]
+    flagged = [ln for ln in lines if re.match(r"(ERROR|FAILED|Error|error)\b", ln)]
+    pick = (flagged or lines)[-1:] or [f"exit {code}"]
+    return pick[0][:400]
+
+
 def image_size(path):
     try:
         from PIL import Image
@@ -160,20 +190,22 @@ def run_job(job, args, images):
     out = os.path.join(args.out, f"{letter}_{key}.png")
     cmd = build_cmd(key, out, args)  # FLUX gets --timeout, so the child gives up first and leaves a --resume sidecar
     t0 = time.time()
+    # FLUX may still spend up to 300 s downloading after its own polling deadline: give it room so a billed,
+    # finished task isn't killed mid-download.
+    limit = args.timeout + (420 if key == "flux3" else 90)
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=args.timeout + 90)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=limit, env=child_env())
         stdout, stderr, code = p.stdout, p.stderr, p.returncode
     except subprocess.TimeoutExpired as e:
         stdout = e.stdout if isinstance(e.stdout, str) else ""
-        stderr, code = f"timed out after {args.timeout + 90}s", -1
+        stderr, code = f"timed out after {limit}s", -1
     seconds = round(time.time() - t0, 1)
     path, actual, usd = parse_saved(stdout, out)
     ok = code == 0 and path and os.path.exists(path)
     res = dict(letter=letter, model=key, label=label, actual_model=actual, seconds=seconds, usd=usd,
                file=os.path.basename(path) if ok else None, size=image_size(path) if ok else None, error=None)
     if not ok:
-        tail = [ln for ln in (stdout + "\n" + stderr).splitlines() if ln.strip() and "Warning" not in ln]
-        res["error"] = (" | ".join(tail[-3:]) or f"exit {code}")[:400]
+        res["error"] = error_summary(stdout + "\n" + stderr, code)
     with open(os.path.join(args.out, f"{letter}_{key}.log"), "w") as f:
         f.write(stdout + ("\n--- stderr ---\n" + stderr if stderr.strip() else ""))
     print(f"[{letter} {label}] " + (f"done in {seconds}s" + (f" (~${usd:.3f})" if usd else "") if ok
@@ -261,7 +293,9 @@ def main():
     p.add_argument("--ref", action="append", default=[])
     p.add_argument("--edit", default=None)
     p.add_argument("--aspect", default="16:9", choices=ASPECTS)
-    p.add_argument("--size", default="2K", help="1K | 2K | 4K (Nano Banana on an old google-genai ignores it)")
+    p.add_argument("--size", default="2K", type=str.upper, choices=["1K", "2K", "4K"],
+                   help="1K | 2K | 4K — a tier every model understands (Nano Banana on an old google-genai ignores it)")
+    p.add_argument("--force", action="store_true", help="Reuse an --out folder that already holds a run (overwrites it, pays again)")
     p.add_argument("--quality", default="high", help="GPT Image quality (other models ignore it)")
     p.add_argument("--title", default=None, help="Heading on pick.html")
     p.add_argument("--timeout", type=int, default=900, help="Seconds per model")
@@ -290,8 +324,27 @@ def main():
         p.error(f"at most {len(LETTERS)} versions")
     if args.timeout <= 0:
         p.error("--timeout must be > 0")
+    urls = [x for x in ([args.edit] if args.edit else []) + list(args.ref) if re.match(r"^https?://", x, re.I)]
+    if urls and keys:
+        p.error("--ref/--edit must be local files for a side-by-side run (only FLUX reads URLs); download them first")
+    if os.path.exists(os.path.join(args.out, "results.json")) and not args.force:
+        p.error(f"{args.out} already holds a run (results.json). Use a new --out, or --force to overwrite it and pay again")
     os.makedirs(args.out, exist_ok=True)
+    lock = os.path.join(args.out, ".running")
+    try:
+        os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644))
+    except FileExistsError:
+        p.error(f"another run is writing to {args.out} (remove {lock} if that run is dead)")
+    try:
+        _run(args, keys, kept)
+    finally:
+        try:
+            os.remove(lock)
+        except OSError:
+            pass
 
+
+def _run(args, keys, kept):
     results, jobs = [], []
     letters = iter(LETTERS)
     for path, label in kept:
@@ -324,8 +377,11 @@ def main():
     write_page(args.out, meta)
     ok = sum(1 for r in results if r.get("file"))
     print(f"WROTE {os.path.join(args.out, 'pick.html')} + results.json ({ok}/{len(results)} versions)")
-    print(f"Lock in: python {os.path.relpath(__file__)} --pick {args.out} <LETTER> --output <path>")
-    sys.exit(0 if ok else 1)
+    me = os.path.relpath(__file__)
+    me = os.path.abspath(__file__) if me.startswith("..") else me
+    print(f"Lock in: python3 {me} --pick {args.out} <LETTER> --output <path>")
+    if not ok:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

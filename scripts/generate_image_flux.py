@@ -49,7 +49,9 @@ MODEL_ID = "flux-3-image"
 ASPECTS = ["auto", "21:9", "2:1", "16:9", "3:2", "7:5", "4:3", "5:4", "1:1", "4:5", "3:4", "5:7", "2:3", "9:16", "1:2", "9:21"]
 SIZES = {"768sq": "768sq", "768": "768sq", "1k": "1k", "1.5k": "1.5k", "2k": "2k", "4k": "4k"}
 WORKING = ("Pending", "Reasoning", "Generating", "Queued", "Processing")
-TERMINAL_BAD = ("Error", "Request Moderated", "Content Moderated", "Task not found")
+TERMINAL_BAD = ("Error", "Request Moderated", "Content Moderated", "Task not found", "No Card Generated")
+# The key is only ever sent to BFL's own hosts (api.bfl.ai, regional api.*.bfl.ai), never to a URL read from a file.
+BFL_HOST = re.compile(r"^https://([a-z0-9-]+\.)*bfl\.ai(:443)?(/|$)", re.I)
 USD_PER_CREDIT = 0.01
 MAX_REFS = 10
 
@@ -104,8 +106,21 @@ class HttpError(RuntimeError):
         super().__init__(redact(f"HTTP {code} {url.split('?')[0]}: {body[:1200]}"))
 
 
+class _BflOnlyRedirects(urllib.request.HTTPRedirectHandler):
+    """urllib copies headers (x-key included) onto redirects: refuse any redirect that leaves *.bfl.ai."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not BFL_HOST.match(newurl):
+            raise RuntimeError(f"refusing to follow a redirect off bfl.ai with the API key attached ({newurl.split('?')[0]})")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_KEYED = urllib.request.build_opener(_BflOnlyRedirects)
+
+
 def http(method, url, key=None, body=None, timeout=120, raw=False):
-    """JSON request. `key` is sent as x-key (never to the delivery host). Raises HttpError / RuntimeError."""
+    """JSON request. `key` is sent as x-key, and only to *.bfl.ai (never to the delivery host). Raises HttpError / RuntimeError."""
+    if key and not BFL_HOST.match(url):
+        raise RuntimeError(f"refusing to send the API key to a non-BFL host ({url.split('?')[0]})")
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     if key:
@@ -114,7 +129,7 @@ def http(method, url, key=None, body=None, timeout=120, raw=False):
     if data is not None:
         req.add_header("Content-Type", "application/json")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with (_KEYED.open(req, timeout=timeout) if key else urllib.request.urlopen(req, timeout=timeout)) as r:
             payload = r.read()
             return payload if raw else json.loads(payload.decode())
     except urllib.error.HTTPError as e:

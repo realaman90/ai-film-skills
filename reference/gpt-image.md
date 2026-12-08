@@ -13,7 +13,7 @@ A/B tool: `scripts/compare_image_models.py`.
 
 **Not satisfied with a Sunburst still?** (added 2026-10-21) Sunburst (now 2.6) stays the default and the first try. After a rejection,
 offer Nano Banana 3 or FLUX 3 Image as a retry, or run them side by side with
-`scripts/generate_image_variants.py --keep <rejected.png> --models nb3,flux3 --out variants/x`, which writes a pick page (Version A/B/C).
+`scripts/generate_image_variants.py --prompt "<the same prompt>" --keep <rejected.png> --models nb3,flux3 --out variants/x`, which writes a pick page (Version A/B/C).
 See [flux3-image.md](flux3-image.md#not-satisfied--the-picker). First test (Stockholm blog header, 2K):
 Sunburst followed the brief best (gaze, clean screen, 31 s, ≈ $0.04). FLUX 3 had more pixels and recognisable landmarks
 but turned the gaze to the window and invented screen text (71 s, ≈ $0.10).
@@ -101,6 +101,9 @@ Same procedure; results in the A/B table below. Kept for the record.
 Output is `b64_json` → written as png/jpeg/webp/svg/gif (from the output extension). Transparent backgrounds need png/webp/svg.
 Do not send `input_fidelity` to gpt-image-2, 2.5 or 2.6 — inputs are always processed at high fidelity.
 `400` / `image_generation_user_error` / `moderation_blocked` are never retried: the request has to change first.
+One request, one bill: the script retries only HTTP 429 / 503 and a connection that was never made. A timeout, a dropped
+connection or a 500 / 502 / 504 stops with the reason (it may have been accepted and billed), and the SDK's own
+retries are off (`OpenAI(max_retries=0)`).
 Masks are guidance, not a stencil: "the model uses the mask as guidance, but may not follow its exact shape".
 Multi-turn edits in the Responses API (`previous_response_id`) exist; the script instead chains edits by passing the
 previous output as `--edit`, which keeps every step on disk.

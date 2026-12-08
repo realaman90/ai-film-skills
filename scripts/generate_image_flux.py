@@ -231,9 +231,10 @@ def generate(prompt, output, images=(), aspect="16:9", resolution="1k", safety=2
         f"grounding={'on' if grounding else 'off'}")
 
     t0 = time.time()
-    # Submit. Only retry when the API answered and clearly did NOT start a task:
-    #   429 (rate limit / active-task cap) and 502/503/504 (gateway / unavailable).
-    # A network error or timeout is never retried: BFL may have accepted (and billed) the task already.
+    # Submit. One request, one bill: only retry when the API answered and clearly did NOT start a task:
+    #   429 (rate limit / active-task cap) and 503 (unavailable).
+    # A 502 / 504 gateway answer, a network error or a timeout is never retried: BFL may have accepted (and billed)
+    # the task already.
     attempt, res = 0, None
     while res is None:
         try:
@@ -243,11 +244,14 @@ def generate(prompt, output, images=(), aspect="16:9", resolution="1k", safety=2
                 log("  429 from BFL (rate limit / active-task cap) — waiting 10 s for a free slot...")
                 time.sleep(10)
                 continue
-            if e.code in (502, 503, 504) and attempt < retries:
+            if e.code == 503 and attempt < retries:
                 attempt += 1
                 log(f"  submit refused ({e.code}), retry {attempt}/{retries}")
                 time.sleep(4 * attempt)
                 continue
+            if e.code in (500, 502, 504):
+                raise RuntimeError(f"{e} — not retried: the task may have been accepted; check https://dashboard.bfl.ai "
+                                   "before running again")
             raise
         except RuntimeError as e:
             raise RuntimeError(f"{e} — not retried: the task may have been accepted; check https://dashboard.bfl.ai "
@@ -357,7 +361,7 @@ def main():
     p.add_argument("--safety", type=int, default=2, choices=range(0, 8), metavar="0-7", help="safety_tolerance (default 2; keep 2 for brand work)")
     p.add_argument("--no-grounding", action="store_true", help="Skip web/image search: faster, no outside imagery")
     p.add_argument("--timeout", type=int, default=600)
-    p.add_argument("--retries", type=int, default=1, help="Submit retries on 502/503/504 only (never on network errors)")
+    p.add_argument("--retries", type=int, default=1, help="Submit retries on HTTP 503 only (429 waits for a slot; a 500/502/504, network error or timeout is never re-sent)")
     p.add_argument("--resume", metavar="SIDECAR_JSON", help="Finish a submitted task (timed out / download failed) from its <output>.json")
     p.add_argument("--skip-existing", action="store_true")
     if "--resume" in sys.argv:  # --resume needs no prompt/output
@@ -380,9 +384,12 @@ def main():
         return
     if not args.prompt or not args.output:
         p.error("--prompt and --output are required")
-    if args.skip_existing and os.path.exists(args.output):
-        print(f"SKIP {args.output} (exists)")
-        return
+    if args.skip_existing:
+        out_stem = os.path.splitext(args.output)[0]   # without Pillow an earlier run may have kept FLUX's own format
+        have = next((f for f in [args.output] + [out_stem + e for e in (".png", ".jpg", ".jpeg", ".webp")] if os.path.exists(f)), None)
+        if have:
+            print(f"SKIP {have} (exists)")
+            return
     images = ([args.edit] if args.edit else []) + list(args.ref)
     aspect = args.aspect or ("auto" if args.edit else "16:9")
     try:

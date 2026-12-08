@@ -169,6 +169,20 @@ def is_user_error(e):
     return status == 400 or etype == "image_generation_user_error" or code == "moderation_blocked"
 
 
+def may_resend(e):
+    """One request, one bill: True only when the API clearly turned the request away (HTTP 429 / 503) or no
+    connection was ever made. A timeout, a dropped connection or any other 5xx may belong to a request that was
+    accepted and billed, so it is never sent a second time."""
+    if getattr(e, "status_code", None) in (429, 503):
+        return True
+    seen, c = 0, e
+    while c is not None and seen < 6:
+        if isinstance(c, ConnectionRefusedError) or type(c).__name__ in ("ConnectError", "ConnectTimeout", "gaierror"):
+            return True
+        c, seen = (c.__cause__ or c.__context__), seen + 1
+    return False
+
+
 def estimate_usd(model, usage):
     """Estimated $ for one response, or None when the model's price or the usage counters are unknown."""
     try:
@@ -188,8 +202,11 @@ def estimate_usd(model, usage):
 def output_format_for(output, transparent, log=print):
     """(output path, api output_format). Transparency forces png when a .jpg name was given."""
     base, ext = os.path.splitext(output)
-    ext = ext.lower().lstrip(".") or "png"
-    fmt = {"jpg": "jpeg", "jpeg": "jpeg", "webp": "webp", "svg": "svg", "gif": "gif"}.get(ext, "png")
+    ext = ext.lower().lstrip(".")
+    known = {"png": "png", "jpg": "jpeg", "jpeg": "jpeg", "webp": "webp", "svg": "svg", "gif": "gif"}
+    if ext not in known:
+        raise ValueError(f"--output must end in .png, .jpg, .webp, .svg or .gif (got {('.' + ext) if ext else 'no extension'})")
+    fmt = known[ext]
     if transparent and fmt == "jpeg":
         output = base + ".png"
         log(f"NOTE: transparency needs png/webp/svg; writing {output}")
@@ -208,6 +225,9 @@ def check_markup(markup, first_image):
     Checked locally when Pillow is installed, so a wrong file fails before the request instead of after it."""
     if not markup.lower().endswith(".png"):
         raise ValueError("--markup must be a transparent PNG (circles/arrows on transparency), not a flattened image")
+    with open(markup, "rb") as f:
+        if f.read(8) != b"\x89PNG\r\n\x1a\n":
+            raise ValueError("--markup is named .png but its bytes are another format; export it as a real PNG")
     try:
         from PIL import Image, ImageOps
     except ImportError:
@@ -258,6 +278,8 @@ def generate(prompt, output, images=(), mask=None, size="1536x864", quality="hig
 
     Returns dict(model, size, quality, complexity, seconds, input_tokens, output_tokens, usd, files).
     Raises RuntimeError on failure. On an access error it steps down FALLBACK_CHAIN (2.6 → 2.5 → 2) unless fallback=False.
+    `retries` counts attempts while the API turns the request away (HTTP 429 / 503, no connection); a request that may
+    have been accepted (timeout, dropped connection, other 5xx) is never re-sent.
     """
     if retries < 1:
         raise RuntimeError("retries must be >= 1")
@@ -266,7 +288,7 @@ def generate(prompt, output, images=(), mask=None, size="1536x864", quality="hig
         from openai import OpenAI
         output, fmt = output_format_for(output, transparent, log)
         check_request(fmt, images, mask, markup, n, transparent, complexity, frames, frame_ms)
-        client = OpenAI()
+        client = OpenAI(max_retries=0)  # the SDK's own retries re-send after a timeout; the rule below decides instead
         os.makedirs(os.path.dirname(output) or ".", exist_ok=True)
     except Exception as e:  # setup errors are reported like API errors, never as a crash
         raise RuntimeError(f"setup failed: {e}")
@@ -343,11 +365,14 @@ def generate(prompt, output, images=(), mask=None, size="1536x864", quality="hig
                 raise RuntimeError(f"cannot read input: {e}")
             if is_user_error(e):  # bad value / blocked: change the request, never resend it unchanged
                 raise RuntimeError(f"request refused (change the prompt or inputs, do not retry unchanged): {e}")
+            if not may_resend(e):  # timeout, dropped connection, 5xx: it may have been accepted and billed
+                raise RuntimeError(f"{type(e).__name__}: {e}. NOT re-sent: the request may have been accepted and billed. "
+                                   "Check platform.openai.com usage before running it again")
             attempt += 1
-            log(f"ERROR (attempt {attempt}/{retries}): {e}")
+            log(f"ERROR (attempt {attempt}/{retries}, not accepted): {e}")
             if attempt >= retries:
                 raise RuntimeError(f"failed after {retries} attempts: {e}")
-            time.sleep(3 * attempt)
+            time.sleep((15 if getattr(e, "status_code", None) == 429 else 4) * attempt)
             continue
         finally:
             for h in image_handles + ([mask_handle] if mask_handle else []):
@@ -393,9 +418,13 @@ def main():
     p.add_argument("--frames", type=int, default=None, help="GIF only: frame_count 2-16 (API default 9)")
     p.add_argument("--svg-model", default=SVG_MODEL, help=f"SVG only: model that authors the SVG (default {SVG_MODEL}; 'none' omits it)")
     p.add_argument("--frame-ms", type=int, default=None, help="GIF only: frame_duration_ms 20-2000 (API default 200)")
-    p.add_argument("--retries", type=int, default=3)
+    p.add_argument("--retries", type=int, default=3,
+                   help="Attempts while the API turns the request away (HTTP 429 / 503, no connection); "
+                        "a request that may have been accepted is never re-sent (default 3)")
     p.add_argument("--skip-existing", action="store_true")
     args = p.parse_args()
+    if args.n < 1:
+        p.error("--n must be >= 1")
     if args.retries < 1:
         p.error("--retries must be >= 1")
     if args.mask and not (args.edit or args.ref):
@@ -403,20 +432,29 @@ def main():
     if args.markup and not args.edit:
         p.error("--markup needs --edit (the image the overlay marks up)")
 
-    out_path, fmt = output_format_for(args.output, args.transparent, log=lambda *_: None)  # --transparent turns .jpg into .png
-    if args.skip_existing and os.path.exists(out_path):
+    try:
+        out_path, fmt = output_format_for(args.output, args.transparent, log=lambda *_: None)  # --transparent turns .jpg into .png
+    except ValueError as e:
+        p.error(str(e))
+    stem, dot_ext = os.path.splitext(out_path)
+    wanted = [out_path] + [f"{stem}_{i}{dot_ext}" for i in range(2, args.n + 1)]
+    if args.skip_existing and all(os.path.exists(f) for f in wanted):
         print(f"SKIP {out_path} (exists)")
         return
     if not os.environ.get("OPENAI_API_KEY"):
         print("ERROR: OPENAI_API_KEY not set. Run: source ~/config.env", file=sys.stderr)
         sys.exit(1)
 
+    aspect_given = args.aspect is not None
     if args.aspect is None:
         args.aspect = aspect_of(args.edit) if args.edit else "16:9"
         if args.edit and not args.size:
             print(f"NOTE: keeping the source's shape ({args.aspect}); pass --aspect to change it")
     size_arg = args.size or ("auto" if fmt == "gif" else "1K")
     size = "auto" if size_arg.lower() == "auto" else SIZES[args.aspect].get(size_arg.upper(), size_arg)
+    if aspect_given and size == "auto":
+        p.error("--aspect has no effect with --size auto (the API picks the shape" + (", the GIF default" if fmt == "gif" else "")
+                + f"). Give a size as well, e.g. --aspect {args.aspect} --size 1K, or drop --aspect and describe the shape in the prompt")
     images = ([args.edit] if args.edit else []) + list(args.ref)
     try:
         r = generate(args.prompt, args.output, images=images, mask=args.mask, size=size, quality=args.quality,

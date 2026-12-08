@@ -305,7 +305,7 @@ hero → either (keep both layered steps on one model). Sunburst stays the defau
 **Not satisfied with a still?** Sunburst stays the first try. After one rejection that a prompt fix won't solve (the
 look or feel is wrong, not a detail), offer two routes in one question: (a) retry in one alternative —
 `generate_image_gemini.py` (Nano Banana 3) or `generate_image_flux.py` (FLUX 3 Image) — or (b) **versions side by side**:
-`generate_image_variants.py --keep <rejected.png> --models nb3,flux3` runs both alternatives in parallel and writes
+`generate_image_variants.py --prompt "<the same prompt>" --keep <rejected.png> --models nb3,flux3 --out variants/x` runs both alternatives in parallel and writes
 `pick.html` (Version A = the rejected still, B, C). Send the page (the whole folder) to the person and lock in their letter with
 `--pick DIR <letter> --output <path>`. Same prompt for every model. A missing key skips that model and the page says so.
 Prompting notes for FLUX 3: [reference/flux3-image.md](reference/flux3-image.md).

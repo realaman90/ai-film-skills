@@ -121,6 +121,16 @@ class ApiError(RuntimeError):
         self.code = code
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: urllib would turn an accepted POST into a GET, and an error on that GET would look
+    like the POST being refused (and get it re-sent). A 3xx surfaces as an ApiError instead."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def http(method, url, key, body=None, timeout=300):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
@@ -129,7 +139,7 @@ def http(method, url, key, body=None, timeout=300):
     if data is not None:
         req.add_header("Content-Type", "application/json")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _OPENER.open(req, timeout=timeout) as r:
             return json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
         try:
@@ -301,9 +311,12 @@ def main():
 
     stem, ext = os.path.splitext(args.output)
     first_out = f"{stem}_layer0{ext}" if args.layers else args.output
-    if args.skip_existing and os.path.exists(first_out):
-        print(f"SKIP {first_out} (exists)")
-        return
+    if args.skip_existing:
+        first_stem = os.path.splitext(first_out)[0]   # an earlier run may have kept the model's own format (.jpg for .png)
+        have = next((f for f in [first_out] + [first_stem + e for e in (".png", ".jpg", ".jpeg")] if os.path.exists(f)), None)
+        if have:
+            print(f"SKIP {have} (exists)")
+            return
 
     model = ALIASES.get(args.model.lower(), args.model)
     spec = SPECS.get(model)          # None for a raw id we do not know: no local checks, the API decides
@@ -313,8 +326,9 @@ def main():
     if ext.lower() not in EXT_FMT:
         die(f"--output must end in .png or .jpg (got {ext or 'no extension'})")
     if args.upscale:
-        if args.prompt or args.edit or args.ref or args.mask or args.layers or args.previous:
-            die("--upscale takes only an image (plus --size / --output): the API rejects a prompt or other inputs with it")
+        if (args.prompt or args.edit or args.ref or args.mask or args.layers or args.previous
+                or args.background or args.thinking):
+            die("--upscale takes only an image (plus --size / --output): no prompt, other inputs, --background or --thinking")
         if args.aspect:
             die("--upscale keeps the image's own shape; drop --aspect")
     elif not args.prompt:
@@ -495,15 +509,32 @@ def main():
     usd, tokens = cost_of(res.get("usage"), model)
     tail = f" | {model} | {seconds:.0f}s" + (f" | ~${usd:.3f} ({tokens})" if usd else "")
     if args.layers:
+        flat = []
         for n, d in enumerate(datas):
             path, dims = write_image(base64.b64decode(d), f"{stem}_layer{n}{ext}")
             print(f"SAVED {path} ({dims})" + (tail if n == 0 else ""))
+            if n and "alpha" not in dims:
+                flat.append(os.path.basename(path))
         print(f"  {len(datas)} layers; layer0 is the background, stack the rest above it in order")
+        if len(datas) < 2:
+            print("WARNING: only one image came back, so this is NOT a layer split. Rerun with a clearer layer list "
+                  "(and --thinking high)")
+        if flat:
+            print(f"WARNING: no alpha channel in {', '.join(flat)}: a layer above the background must be transparent around its subject")
+        n, stale = len(datas), []
+        while os.path.exists(f"{stem}_layer{n}{ext}"):
+            stale.append(os.path.basename(f"{stem}_layer{n}{ext}"))
+            n += 1
+        if stale:
+            print(f"WARNING: {', '.join(stale)} are left over from an earlier run with more layers; remove them before stacking")
     else:
         if len(datas) > 1:
             print(f"  NOTE: the model returned {len(datas)} images; keeping the last one (use --layers to keep them all)")
         path, dims = write_image(base64.b64decode(datas[-1]), args.output)
         print(f"SAVED {path} ({dims}){tail}")
+        if args.background == "transparent" and "alpha" not in dims:
+            print("WARNING: asked for a transparent background, but this image has NO alpha channel (it is opaque). "
+                  "Check it before use; rerun, or say 'isolated on a fully transparent background' in the prompt")
     if res.get("id"):
         print(f"  Refine with: --previous {res['id']}")
 

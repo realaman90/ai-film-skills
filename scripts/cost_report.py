@@ -77,10 +77,35 @@ def main():
                 n += 1; s += dur(f)
         if n:
             c = s * rate; total += c; lines.append((label, f"{n} clips · {s:.0f} s", c))
+    # picker / A-B run folders (results.json): each image carries its own model and $, so take those and keep the
+    # folder's files (and the copy made by --pick) out of the flat-rate still count below
+    run_dirs, picked, run_n, run_c, run_unpriced = set(), set(), 0, 0.0, 0
+    for j in glob.glob(f"{P}/**/results.json", recursive=True):
+        try:
+            m = json.load(open(j))
+            rows = [r for r in m["results"] if isinstance(r, dict) and r.get("file") and r.get("model") != "kept"]
+        except Exception:
+            continue
+        run_dirs.add(os.path.abspath(os.path.dirname(j)))
+        to = (m.get("picked") or {}).get("to") if isinstance(m.get("picked"), dict) else None
+        if to:
+            picked.add(os.path.abspath(to))
+        for r in rows:
+            run_n += 1
+            if isinstance(r.get("usd"), (int, float)):
+                run_c += r["usd"]
+            else:
+                run_unpriced += 1
+    if run_n:
+        total += run_c
+        lines.append(("Stills from picker / A-B runs (each image's own recorded $"
+                      + (f"; {run_unpriced} without a recorded price" if run_unpriced else "") + ")", f"{run_n} images", run_c))
     # stills
     q = Counter()
     for f in glob.glob(f"{P}/**/*.png", recursive=True):
         if SKIP.search(f) or re.search(r"logo|screenshot|hero|_debug|mockup", f):
+            continue
+        if os.path.abspath(os.path.dirname(f)) in run_dirs or os.path.abspath(f) in picked:
             continue
         side = f + ".json"; qual = a.image_quality
         if os.path.exists(side):

@@ -58,6 +58,7 @@ def main():
     p.add_argument("--transparent", action="store_true")
     p.add_argument("--runs", type=int, default=1, help="Repeats per model (consistency check)")
     p.add_argument("--workers", type=int, default=3, help="Parallel requests (tier-1 limit is 5 images/min)")
+    p.add_argument("--force", action="store_true", help="Reuse an --out folder that already holds a run (overwrites it, pays again)")
     args = p.parse_args()
 
     models = list(dict.fromkeys(resolve_model(m.strip()) for m in args.models.split(",") if m.strip()))
@@ -79,6 +80,8 @@ def main():
             p.error("--complexity exists only on GPT Image 2.6; drop the 2.5 / 2 models from --models")
     if not os.environ.get("OPENAI_API_KEY"):
         sys.exit("ERROR: OPENAI_API_KEY not set. Run: source ~/config.env")
+    if os.path.exists(os.path.join(args.out, "results.json")) and not args.force:
+        p.error(f"{args.out} already holds a run (results.json). Use a new --out, or --force to overwrite it and pay again")
     os.makedirs(args.out, exist_ok=True)
     args.aspect = args.aspect or (aspect_of(args.edit) if args.edit else "16:9")
     size = SIZES[args.aspect].get(args.size.upper(), args.size)

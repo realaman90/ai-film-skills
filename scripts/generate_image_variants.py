@@ -140,18 +140,28 @@ def build_cmd(key, out, args):
     return cmd
 
 
+IMG_EXTS = (".png", ".jpg", ".jpeg", ".webp")
+
+
 def parse_saved(stdout, expected):
-    """(path, actual model, $) for a finished child script. The runner chose the output path, so it trusts that
-    file when it exists; the SAVED line is only parsed for the model id, the $ estimate and a renamed extension."""
+    """(path, actual model, $) for a finished child script. The file the child NAMES on its SAVED line wins (it may
+    have kept the model's own format, e.g. .jpg for .png); the model id and the $ estimate are read from the text
+    after that path, so a folder called `gemini-old` or `~$9` cannot be mistaken for them."""
     line = next((ln for ln in stdout.splitlines() if ln.startswith("SAVED ")), None)
     if line is None:
         return None, None, None
-    path = expected
-    if not os.path.exists(path):  # e.g. FLUX wrote .jpg because Pillow was missing
-        stem = os.path.splitext(expected)[0]
-        path = next((stem + ext for ext in (".jpg", ".webp", ".png") if os.path.exists(stem + ext)), None)
-    actual = re.search(r"\b(gpt-image-[\w.-]+|gemini-[\w.-]+|flux-[\w.-]+)", line)
-    usd = re.search(r"~\$([0-9.]+)", line)
+    stem = os.path.splitext(expected)[0]
+    rest = line[6:]
+    named = next((stem + ext for ext in IMG_EXTS if rest.startswith(stem + ext)), None)
+    if named and os.path.exists(named):
+        path = named
+    elif os.path.exists(expected):
+        path = expected
+    else:
+        path = next((stem + ext for ext in IMG_EXTS if os.path.exists(stem + ext)), None)
+    meta = rest[len(named):] if named else rest
+    actual = re.search(r"\b(gpt-image-[\w.-]+|gemini-[\w.-]+|flux-[\w.-]+)", meta)
+    usd = re.search(r"~\$([0-9]+(?:\.[0-9]+)?)", meta)
     return path, actual.group(1) if actual else None, float(usd.group(1)) if usd else None
 
 
@@ -190,6 +200,11 @@ def run_job(job, args, images):
     letter, key = job["letter"], job["model"]
     label = MODELS[key][0]
     out = os.path.join(args.out, f"{letter}_{key}.png")
+    for ext in IMG_EXTS:  # only reachable with --force: an older file must never be shown as this run's result
+        try:
+            os.remove(os.path.splitext(out)[0] + ext)
+        except OSError:
+            pass
     cmd = build_cmd(key, out, args)  # FLUX gets --timeout, so the child gives up first and leaves a --resume sidecar
     t0 = time.time()
     # FLUX may still spend up to 300 s downloading after its own polling deadline: give it room so a billed,
@@ -274,10 +289,23 @@ def do_pick(args):
     if not args.output:
         print(src)
         return
-    if os.path.splitext(src)[1].lower() != os.path.splitext(args.output)[1].lower():
-        print(f"NOTE: copying a {os.path.splitext(src)[1]} file to {args.output} unchanged")
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
-    shutil.copy2(src, args.output)
+    same = lambda e: {".jpeg": ".jpg"}.get(e.lower(), e.lower())
+    src_ext, out_ext = os.path.splitext(src)[1], os.path.splitext(args.output)[1]
+    if same(src_ext) == same(out_ext):
+        shutil.copy2(src, args.output)
+    else:  # never leave JPEG bytes under a .png name: convert, or keep the real extension
+        try:
+            from PIL import Image
+            with Image.open(src) as im:
+                if same(out_ext) == ".jpg" and im.mode not in ("RGB", "L"):
+                    im = im.convert("RGB")
+                im.save(args.output)
+            print(f"NOTE: version {letter} is a {src_ext} file; converted it to {args.output}")
+        except Exception:
+            args.output = os.path.splitext(args.output)[0] + src_ext
+            shutil.copy2(src, args.output)
+            print(f"NOTE: version {letter} is a {src_ext} file and could not be converted here; saved as {args.output}")
     meta["picked"] = dict(letter=letter, model=hit["model"], to=os.path.abspath(args.output), at=time.strftime("%Y-%m-%d %H:%M"))
     with open(rpath, "w") as f:
         json.dump(meta, f, indent=2)
@@ -298,7 +326,8 @@ def main():
     p.add_argument("--size", default="2K", type=str.upper, choices=["1K", "2K", "4K"],
                    help="1K | 2K | 4K — a tier every model understands")
     p.add_argument("--force", action="store_true", help="Reuse an --out folder that already holds a run (overwrites it, pays again)")
-    p.add_argument("--quality", default="high", help="GPT Image quality (other models ignore it)")
+    p.add_argument("--quality", default="high", choices=["low", "medium", "high", "xhigh", "max", "auto"],
+                   help="GPT Image quality (other models ignore it)")
     p.add_argument("--title", default=None, help="Heading on pick.html")
     p.add_argument("--timeout", type=int, default=900, help="Seconds per model")
     p.add_argument("--pick", nargs=2, metavar=("DIR", "LETTER"), help="Lock in a version from an earlier run")
@@ -331,6 +360,11 @@ def main():
         p.error("--ref/--edit must be local files for a side-by-side run (only FLUX reads URLs); download them first")
     if os.path.exists(os.path.join(args.out, "results.json")) and not args.force:
         p.error(f"{args.out} already holds a run (results.json). Use a new --out, or --force to overwrite it and pay again")
+    old = sorted(f for f in (os.listdir(args.out) if os.path.isdir(args.out) else [])
+                 if re.match(rf"^[{LETTERS}]_[\w.-]+\.(png|jpe?g|webp)$", f, re.I))
+    if old and not args.force:  # an interrupted run: its images were paid for, and results.json was never written
+        p.error(f"{args.out} already holds images from an earlier, unfinished run ({', '.join(old[:4])}"
+                f"{' …' if len(old) > 4 else ''}). Use a new --out, or --force to overwrite them and pay again")
     os.makedirs(args.out, exist_ok=True)
     lock = os.path.join(args.out, ".running")
     try:

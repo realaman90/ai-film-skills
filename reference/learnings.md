@@ -889,9 +889,18 @@ prompts live in the project (`refs/timeline_v1_jury.json`, `refs/timeline_v2_jur
   checkerboard. Check the alpha channel, not the look.
 - **One request, one bill.** An adversarial review of the first version found five ways the retry loop could pay twice:
   it re-sent after a 5xx, after a dropped connection, after a failed status poll, at the poll deadline, and after an
-  answer with no image. The rule now, and for every paid generation script: re-send only when the API clearly turned the
-  request away (HTTP 429 / 503, or no connection at all). Once it is accepted, poll the same interaction id; anything
-  else stops with the reason and the id. A mock server with one case per failure is quick to write and now guards the rule.
+  answer with no image. The rule now, in all three still scripts (Gemini, GPT, FLUX): re-send only when the API clearly
+  turned the request away (HTTP 429 / 503, or no connection at all). Once it is accepted, poll the same interaction id;
+  anything else stops with the reason and the id. A mock server with one case per failure is quick to write and now
+  guards the rule.
+- **The pre-merge review found the same fault where nobody had looked.** The GPT script retried every exception,
+  timeouts included, and the OpenAI SDK retries twice on its own before the script ever sees the error (`OpenAI()`
+  defaults to `max_retries=2`; pass `max_retries=0` and decide yourself). FLUX re-sent after a 502 / 504, which a gateway
+  can return after the task was accepted. A redirect is a trap too: `urllib` turns a redirected POST into a GET, and an
+  error on that GET looks like the POST being refused. Review the old scripts whenever a rule is written down for a new one.
+- **A picker must trust the file its child names, not the file it expected.** With a stale `B_nb3.png` in the folder and
+  a fresh `B_nb3.jpg` on the `SAVED` line, the page showed the old image under the new model and price. Read the path
+  from the `SAVED` line, parse model and cost only from the text after it, and refuse a folder with leftovers.
 - **Prices (model page, 2026-12-08):** image output $0.034 (1K) · $0.050 (2K) · $0.113 (4K) · $0.340 (8K), plus thinking
   tokens at $7.50 / 1M. Measured: 1K $0.036–0.040, 2K $0.054–0.067, upscale to 2K $0.050 (no thinking tokens), a layer
   decomposition at 1K with `--thinking high` $0.093. No free tier: a 429 that says `limit: 0` means the key's project has

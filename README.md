@@ -163,7 +163,7 @@ dropped on 2.5, which rejects it; SVG/GIF never fall back). New flags in `genera
 (planning effort, default high; low for targeted edits), `--markup overlay.png` (markup-guided edits, JSON edit request),
 `.svg` output with `--svg-model` (SVG author, required by the API), `.gif` output with `--frames` (2–16, the API cap) and
 `--frame-ms`; 400 / `image_generation_user_error` are no longer retried. `compare_image_models.py` default set =
-`sunburst-2.5,sunburst,flare` plus `--complexity low,medium,high`; `cost_report.py` prices 2.6 (low 4.2× / medium 3.3× the
+`sunburst-2.5,sunburst,flare`, plus `--complexity low,medium,high` for 2.6 models only (pass `--models sunburst,flare` with it); `cost_report.py` prices 2.6 (low 4.2× / medium 3.3× the
 2.5 tokens, high+ equal). `reference/gpt-image.md` rewritten for 2.6; `stills-prompting.md` §5 got the edit rules.
 
 ### Added in 2.7.0 (2026-12-08)
@@ -175,7 +175,15 @@ stills came back at 1K), plus `--background transparent` (real alpha),
 `--previous` (refine by interaction id), `--dry-run`, JPEG output and a cost line from the reported tokens. An edit keeps
 its source's shape. **One request, one bill:** a request is re-sent only on HTTP 429 / 503 or no connection; a timeout, a
 5xx or an answer without an image stops with the reason. The picker's default set is Sunburst + Nano Banana 3 + FLUX 3
-(`--models nb3,flux3`).
+(`--models sunburst,nb3,flux3`; after a rejected Sunburst still: `--keep rejected.png --models nb3,flux3`).
+
+Pre-merge audit fixes, same day: the GPT and FLUX still scripts follow the same one-request rule (the OpenAI SDK's own
+retries are off; a timeout, a dropped connection or a 500 / 502 / 504 is never re-sent); the Gemini script follows no
+redirects and warns when a "transparent" result has no alpha or a layer split came back as one image; the picker reads
+the file its child names (never a stale one), refuses a folder with leftovers from an unfinished run and a mistyped
+`--quality`, and `--pick` never leaves JPEG bytes under a `.png` name; the GPT script refuses an unknown output
+extension and `--aspect` with an auto size (the GIF default); `compare_image_models.py` needs `--force` to reuse a
+folder; `cost_report.py` prices picker and A/B folders from their own `results.json`.
 
 Test card against GPT Image 2.6 Sunburst (11 prompts, two runs each, 44 images): Sunburst stays the default; **one-object
 edits go to Nano Banana 3 first** (it left the rest of the frame alone, Sunburst redrew it); cut-outs are a tie on quality

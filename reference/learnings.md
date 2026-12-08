@@ -913,7 +913,7 @@ prompts live in the project (`refs/timeline_v1_jury.json`, `refs/timeline_v2_jur
   no billing, not that you are going too fast.
 
 **The test card** (11 prompts across six jobs, both models, two runs each = 44 images, $2.72; one reviewer; images and
-scores in `model-tests/nb3-vs-sunburst-2026-12-08/` on the machine that ran it)
+scores in [examples/nb3-vs-sunburst-2026-12-08/](examples/nb3-vs-sunburst-2026-12-08/README.md))
 
 | Job | Result | What decided it |
 |---|---|---|

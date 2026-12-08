@@ -297,7 +297,8 @@ Measured 2026-12-08: it left the rest of the frame alone (outside the edit, 0% o
 the red circle … Remove the red circle"), or `--mask` on the Gemini script. One change per turn.
 
 **Which still model for which job** (test card, 2026-12-08, two runs each; details in
-[reference/nano-banana.md](reference/nano-banana.md#nano-banana-3-when-to-use-it-and-what-we-measured-2026-12-08)):
+[reference/nano-banana.md](reference/nano-banana.md#nano-banana-3-when-to-use-it-and-what-we-measured-2026-12-08),
+example images and scores in [reference/examples/nb3-vs-sunburst-2026-12-08/](reference/examples/nb3-vs-sunburst-2026-12-08/README.md)):
 people and brand look from a reference → Sunburst; change one object → Nano Banana 3; cut-out on transparent → Nano
 Banana 3 (half the time and price; use Sunburst when the cut-out sits on a dark background); exact words and layered
 hero → either (keep both layered steps on one model). Sunburst stays the default first try.

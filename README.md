@@ -112,6 +112,7 @@ See [`SKILL.md`](SKILL.md#step-6-assemble-with-hyperframes) and [`reference/hype
 | FLUX 3 camera & style vocabulary (BFL cheat sheet: shot sizes, angles, moves, focus, lenses, time, light, transitions, rigs, VFX, art direction) | [`reference/flux3-camera.md`](reference/flux3-camera.md) |
 | Camera angles for every model (five dials; 19 cards with the story job, what to write, the model's wrong cousin and its tell) | [`reference/camera-angles.md`](reference/camera-angles.md) |
 | Nano Banana 3: when to use it, flags, measured costs, the 2026-12-08 test card against Sunburst, prompting | [`reference/nano-banana.md`](reference/nano-banana.md) |
+| Nano Banana 3 vs GPT Image 2.6 Sunburst: side-by-side example images and scores for six jobs | [`reference/examples/nb3-vs-sunburst-2026-12-08/`](reference/examples/nb3-vs-sunburst-2026-12-08/README.md) |
 | Veo 3.1 prompting (fallback) | [`reference/veo.md`](reference/veo.md) |
 | Seedance 2.5 / 2.0 (incl. content policy gotchas) | [`reference/seedance.md`](reference/seedance.md) |
 | Seedream 5 (BytePlus stills that pass the Seedance face filter) | [`reference/seedream.md`](reference/seedream.md) |
@@ -190,7 +191,9 @@ exact file name in every still script.
 Test card against GPT Image 2.6 Sunburst (11 prompts, two runs each, 44 images): Sunburst stays the default; **one-object
 edits go to Nano Banana 3 first** (it left the rest of the frame alone, Sunburst redrew it); cut-outs are a tie on quality
 at half the time and price on Nano Banana 3; exact words and layered heroes are a tie; people and brand look from a
-reference stay with Sunburst. Numbers in [`reference/nano-banana.md`](reference/nano-banana.md) and `learnings.md`.
+reference stay with Sunburst. Example images and every score:
+[`reference/examples/nb3-vs-sunburst-2026-12-08/`](reference/examples/nb3-vs-sunburst-2026-12-08/README.md); numbers also in
+[`reference/nano-banana.md`](reference/nano-banana.md) and `learnings.md`.
 
 ### Added in 2.4.0 (2026-09-27)
 **Motion design for a concept**: explain an idea, mechanism or decision as a motion video, **with or without a reference

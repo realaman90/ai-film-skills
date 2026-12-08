@@ -23,7 +23,8 @@ Source: Google Cloud Blog "The ultimate Nano Banana prompting guide" + Google De
 ## Nano Banana 3: when to use it and what we measured (2026-12-08)
 
 Head-to-head against GPT Image 2.6 Sunburst: 11 prompts, six jobs, two runs each, 44 images, 16:9 at 2K
-(`model-tests/nb3-vs-sunburst-2026-12-08/` on the machine that ran it; summary in `learnings.md`).
+(example images and every score: [examples/nb3-vs-sunburst-2026-12-08/](examples/nb3-vs-sunburst-2026-12-08/README.md);
+summary in `learnings.md`).
 
 | Job | Use | What we saw |
 |---|---|---|

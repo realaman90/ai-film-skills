@@ -31,6 +31,7 @@ import argparse
 import html
 import json
 import os
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -80,8 +81,11 @@ def main():
             p.error("--complexity exists only on GPT Image 2.6; drop the 2.5 / 2 models from --models")
     if not os.environ.get("OPENAI_API_KEY"):
         sys.exit("ERROR: OPENAI_API_KEY not set. Run: source ~/config.env")
-    if os.path.exists(os.path.join(args.out, "results.json")) and not args.force:
-        p.error(f"{args.out} already holds a run (results.json). Use a new --out, or --force to overwrite it and pay again")
+    old = [f for f in (os.listdir(args.out) if os.path.isdir(args.out) else [])
+           if f == "results.json" or re.search(r"_r\d+\.(png|jpe?g|webp)$", f, re.I)]
+    if old and not args.force:  # results.json is written last: images alone mean an interrupted (paid) run
+        p.error(f"{args.out} already holds a run ({', '.join(sorted(old)[:3])}{' …' if len(old) > 3 else ''}). "
+                "Use a new --out, or --force to overwrite it and pay again")
     os.makedirs(args.out, exist_ok=True)
     args.aspect = args.aspect or (aspect_of(args.edit) if args.edit else "16:9")
     size = SIZES[args.aspect].get(args.size.upper(), args.size)

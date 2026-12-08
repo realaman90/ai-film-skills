@@ -177,13 +177,15 @@ its source's shape. **One request, one bill:** a request is re-sent only on HTTP
 5xx or an answer without an image stops with the reason. The picker's default set is Sunburst + Nano Banana 3 + FLUX 3
 (`--models sunburst,nb3,flux3`; after a rejected Sunburst still: `--keep rejected.png --models nb3,flux3`).
 
-Pre-merge audit fixes, same day: the GPT and FLUX still scripts follow the same one-request rule (the OpenAI SDK's own
-retries are off; a timeout, a dropped connection or a 500 / 502 / 504 is never re-sent); the Gemini script follows no
-redirects and warns when a "transparent" result has no alpha or a layer split came back as one image; the picker reads
-the file its child names (never a stale one), refuses a folder with leftovers from an unfinished run and a mistyped
-`--quality`, and `--pick` never leaves JPEG bytes under a `.png` name; the GPT script refuses an unknown output
-extension and `--aspect` with an auto size (the GIF default); `compare_image_models.py` needs `--force` to reuse a
-folder; `cost_report.py` prices picker and A/B folders from their own `results.json`.
+Pre-merge audit fixes, same day (two review rounds): the GPT and FLUX still scripts follow the same one-request rule
+(the OpenAI SDK's own retries are off; a timeout, a dropped connection or a 500 / 502 / 504 is never re-sent), and no
+still script follows a redirect on a paid request; the Gemini script warns when a "transparent" result has no alpha or
+a layer split came back as one image; the picker reads the file its child names (never a stale one), refuses a folder
+with leftovers from an unfinished run and a mistyped `--quality`, and `--pick` converts to the extension you asked for
+or stops without writing; the GPT script refuses an unknown output extension, `--aspect` with an auto size (the GIF
+default) and `--skip-existing` on a half-finished `--n` batch; `compare_image_models.py` needs `--force` to reuse a
+folder; `cost_report.py` prices picker and A/B folders from their own `results.json`. `--skip-existing` looks for the
+exact file name in every still script.
 
 Test card against GPT Image 2.6 Sunburst (11 prompts, two runs each, 44 images): Sunburst stays the default; **one-object
 edits go to Nano Banana 3 first** (it left the rest of the frame alone, Sunburst redrew it); cut-outs are a tie on quality

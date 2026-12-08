@@ -897,7 +897,13 @@ prompts live in the project (`refs/timeline_v1_jury.json`, `refs/timeline_v2_jur
   timeouts included, and the OpenAI SDK retries twice on its own before the script ever sees the error (`OpenAI()`
   defaults to `max_retries=2`; pass `max_retries=0` and decide yourself). FLUX re-sent after a 502 / 504, which a gateway
   can return after the task was accepted. A redirect is a trap too: `urllib` turns a redirected POST into a GET, and an
-  error on that GET looks like the POST being refused. Review the old scripts whenever a rule is written down for a new one.
+  error on that GET looks like the POST being refused; the OpenAI SDK's HTTP client follows redirects as well (pass
+  `http_client=httpx.Client(follow_redirects=False)`). Test it with the real client against a local server that answers
+  302 / 307: a mock of your own wrapper cannot see what the library does underneath. Review the old scripts whenever a
+  rule is written down for a new one.
+- **A fix can be the next bug.** Round one asked `--skip-existing` to notice a file saved under another extension; round
+  two showed that skipping on a same-stem file can hand back the wrong image (an opaque `.jpg` for a transparent `.png`).
+  The rule that survived: skip only on the exact name, after the flags are checked, and say so where a file is renamed.
 - **A picker must trust the file its child names, not the file it expected.** With a stale `B_nb3.png` in the folder and
   a fresh `B_nb3.jpg` on the `SAVED` line, the page showed the old image under the new model and price. Read the path
   from the `SAVED` line, parse model and cost only from the text after it, and refuse a folder with leftovers.

@@ -202,10 +202,10 @@ def estimate_usd(model, usage):
 def output_format_for(output, transparent, log=print):
     """(output path, api output_format). Transparency forces png when a .jpg name was given."""
     base, ext = os.path.splitext(output)
-    ext = ext.lower().lstrip(".")
+    ext = ext.lower().lstrip(".") or "png"   # no extension: PNG bytes under the name given, as before
     known = {"png": "png", "jpg": "jpeg", "jpeg": "jpeg", "webp": "webp", "svg": "svg", "gif": "gif"}
     if ext not in known:
-        raise ValueError(f"--output must end in .png, .jpg, .webp, .svg or .gif (got {('.' + ext) if ext else 'no extension'})")
+        raise ValueError(f"--output must end in .png, .jpg, .webp, .svg or .gif (got .{ext})")
     fmt = known[ext]
     if transparent and fmt == "jpeg":
         output = base + ".png"
@@ -288,7 +288,10 @@ def generate(prompt, output, images=(), mask=None, size="1536x864", quality="hig
         from openai import OpenAI
         output, fmt = output_format_for(output, transparent, log)
         check_request(fmt, images, mask, markup, n, transparent, complexity, frames, frame_ms)
-        client = OpenAI(max_retries=0)  # the SDK's own retries re-send after a timeout; the rule below decides instead
+        # One request, one bill: the SDK's own retries re-send after a timeout, and its HTTP client follows redirects
+        # (a redirected POST is a second submit). Both are off; the rule in may_resend() decides instead.
+        import httpx
+        client = OpenAI(max_retries=0, http_client=httpx.Client(follow_redirects=False, timeout=httpx.Timeout(600.0, connect=10.0)))
         os.makedirs(os.path.dirname(output) or ".", exist_ok=True)
     except Exception as e:  # setup errors are reported like API errors, never as a crash
         raise RuntimeError(f"setup failed: {e}")
@@ -438,9 +441,14 @@ def main():
         p.error(str(e))
     stem, dot_ext = os.path.splitext(out_path)
     wanted = [out_path] + [f"{stem}_{i}{dot_ext}" for i in range(2, args.n + 1)]
-    if args.skip_existing and all(os.path.exists(f) for f in wanted):
-        print(f"SKIP {out_path} (exists)")
-        return
+    if args.skip_existing:
+        have = [f for f in wanted if os.path.exists(f)]
+        if len(have) == len(wanted):
+            print(f"SKIP {out_path} (exists)")
+            return
+        if have:  # part of an --n batch: skipping would leave it short, running would overwrite what is there
+            p.error(f"--skip-existing: {len(have)} of the {len(wanted)} files exist ({', '.join(have)}). "
+                    "Use another --output, or drop --skip-existing to regenerate all of them")
     if not os.environ.get("OPENAI_API_KEY"):
         print("ERROR: OPENAI_API_KEY not set. Run: source ~/config.env", file=sys.stderr)
         sys.exit(1)

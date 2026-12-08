@@ -152,9 +152,10 @@ def parse_saved(stdout, expected):
         return None, None, None
     stem = os.path.splitext(expected)[0]
     rest = line[6:]
-    named = next((stem + ext for ext in IMG_EXTS if rest.startswith(stem + ext)), None)
-    if named and os.path.exists(named):
-        path = named
+    m = re.match(r"\.[A-Za-z0-9]{2,5}", rest[len(stem):]) if rest.startswith(stem) else None
+    named = stem + m.group(0) if m else None
+    if named:  # the child said where it saved: that file or nothing (never an older file with the same stem)
+        path = named if os.path.exists(named) else None
     elif os.path.exists(expected):
         path = expected
     else:
@@ -200,9 +201,13 @@ def run_job(job, args, images):
     letter, key = job["letter"], job["model"]
     label = MODELS[key][0]
     out = os.path.join(args.out, f"{letter}_{key}.png")
+    inputs = {os.path.abspath(x) for x in images}
     for ext in IMG_EXTS:  # only reachable with --force: an older file must never be shown as this run's result
+        old = os.path.splitext(out)[0] + ext
+        if os.path.abspath(old) in inputs:  # e.g. --edit run/A_nb3.jpg --out run: it is this run's source, keep it
+            continue
         try:
-            os.remove(os.path.splitext(out)[0] + ext)
+            os.remove(old)
         except OSError:
             pass
     cmd = build_cmd(key, out, args)  # FLUX gets --timeout, so the child gives up first and leaves a --resume sidecar
@@ -302,11 +307,11 @@ def do_pick(args):
                     im = im.convert("RGB")
                 im.save(args.output)
             print(f"NOTE: version {letter} is a {src_ext} file; converted it to {args.output}")
-        except Exception:
-            args.output = os.path.splitext(args.output)[0] + src_ext
-            shutil.copy2(src, args.output)
-            print(f"NOTE: version {letter} is a {src_ext} file and could not be converted here; saved as {args.output}")
+        except Exception as e:
+            sys.exit(f"ERROR: version {letter} is a {src_ext} file and could not be converted to {out_ext} here ({type(e).__name__}). "
+                     f"Nothing was written. Give --output a {src_ext} name, or install Pillow")
     meta["picked"] = dict(letter=letter, model=hit["model"], to=os.path.abspath(args.output), at=time.strftime("%Y-%m-%d %H:%M"))
+    meta["picks"] = [x for x in meta.get("picks", []) if x.get("to") != meta["picked"]["to"]] + [meta["picked"]]  # copies, for cost_report
     with open(rpath, "w") as f:
         json.dump(meta, f, indent=2)
     print(f"PICKED Version {letter} ({hit['label']}) -> {args.output}")
@@ -360,10 +365,11 @@ def main():
         p.error("--ref/--edit must be local files for a side-by-side run (only FLUX reads URLs); download them first")
     if os.path.exists(os.path.join(args.out, "results.json")) and not args.force:
         p.error(f"{args.out} already holds a run (results.json). Use a new --out, or --force to overwrite it and pay again")
+    mine = "|".join(re.escape(k) for k in list(MODELS) + ["kept"])
     old = sorted(f for f in (os.listdir(args.out) if os.path.isdir(args.out) else [])
-                 if re.match(rf"^[{LETTERS}]_[\w.-]+\.(png|jpe?g|webp)$", f, re.I))
-    if old and not args.force:  # an interrupted run: its images were paid for, and results.json was never written
-        p.error(f"{args.out} already holds images from an earlier, unfinished run ({', '.join(old[:4])}"
+                 if re.match(rf"^[{LETTERS}]_({mine})\.(png|jpe?g|webp)(\.json)?$", f, re.I))
+    if old and not args.force:  # an interrupted run: its images (or a FLUX task) were paid for, results.json never written
+        p.error(f"{args.out} already holds files from an earlier, unfinished run ({', '.join(old[:4])}"
                 f"{' …' if len(old) > 4 else ''}). Use a new --out, or --force to overwrite them and pay again")
     os.makedirs(args.out, exist_ok=True)
     lock = os.path.join(args.out, ".running")

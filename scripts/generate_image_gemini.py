@@ -262,7 +262,8 @@ def write_image(raw, path):
             raw = None
         except Exception:
             final = stem + {"jpeg": ".jpg"}.get(fmt, "." + fmt)
-            print(f"NOTE: the model returned {fmt.upper()} and it could not be converted here; saved as {final}")
+            print(f"NOTE: the model returned {fmt.upper()} and it could not be converted here; saved as {final} "
+                  f"(--skip-existing looks for the name you asked for: pass --output {final} on a rerun)")
     if raw is not None:
         with open(final, "wb") as f:
             f.write(raw)
@@ -311,12 +312,6 @@ def main():
 
     stem, ext = os.path.splitext(args.output)
     first_out = f"{stem}_layer0{ext}" if args.layers else args.output
-    if args.skip_existing:
-        first_stem = os.path.splitext(first_out)[0]   # an earlier run may have kept the model's own format (.jpg for .png)
-        have = next((f for f in [first_out] + [first_stem + e for e in (".png", ".jpg", ".jpeg")] if os.path.exists(f)), None)
-        if have:
-            print(f"SKIP {have} (exists)")
-            return
 
     model = ALIASES.get(args.model.lower(), args.model)
     spec = SPECS.get(model)          # None for a raw id we do not know: no local checks, the API decides
@@ -360,6 +355,9 @@ def main():
         die("--layers writes PNG layers (with alpha); give a .png --output")
     if args.layers and args.background == "transparent":
         die("--layers with --background transparent would make the background layer transparent too; drop --background")
+    if args.skip_existing and os.path.exists(first_out):   # after the checks above: a wrong flag is still an error
+        print(f"SKIP {first_out} (exists)")
+        return
 
     # ---- inputs
     content, images = [], []
@@ -521,10 +519,9 @@ def main():
                   "(and --thinking high)")
         if flat:
             print(f"WARNING: no alpha channel in {', '.join(flat)}: a layer above the background must be transparent around its subject")
-        n, stale = len(datas), []
-        while os.path.exists(f"{stem}_layer{n}{ext}"):
-            stale.append(os.path.basename(f"{stem}_layer{n}{ext}"))
-            n += 1
+        pat = re.compile(re.escape(os.path.basename(stem)) + r"_layer(\d+)\.(png|jpe?g|webp)$", re.I)
+        stale = sorted(f for f in os.listdir(os.path.dirname(stem) or ".")
+                       if pat.match(f) and int(pat.match(f).group(1)) >= len(datas))
         if stale:
             print(f"WARNING: {', '.join(stale)} are left over from an earlier run with more layers; remove them before stacking")
     else:

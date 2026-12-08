@@ -111,6 +111,10 @@ class _BflOnlyRedirects(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not BFL_HOST.match(newurl):
             raise RuntimeError(f"refusing to follow a redirect off bfl.ai with the API key attached ({newurl.split('?')[0]})")
+        if req.get_method() != "GET":
+            # urllib would replay a redirected POST as a GET, and an error on that GET would look like the submit
+            # being refused (and get it re-sent). Surface the 3xx instead: one request, one bill.
+            return None
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -191,7 +195,8 @@ def save_bytes(blob, output, log=print):
         return output
     except ImportError:
         alt = os.path.splitext(output)[0] + "." + got
-        log(f"NOTE: FLUX returned {got}; no Pillow to convert, writing {alt}")
+        log(f"NOTE: FLUX returned {got}; no Pillow to convert, writing {alt} (--skip-existing looks for the name you "
+            f"asked for: pass --output {alt} on a rerun)")
         with open(alt, "wb") as f:
             f.write(blob)
         return alt
@@ -249,7 +254,7 @@ def generate(prompt, output, images=(), aspect="16:9", resolution="1k", safety=2
                 log(f"  submit refused ({e.code}), retry {attempt}/{retries}")
                 time.sleep(4 * attempt)
                 continue
-            if e.code in (500, 502, 504):
+            if e.code in (500, 502, 504) or 300 <= e.code < 400:
                 raise RuntimeError(f"{e} — not retried: the task may have been accepted; check https://dashboard.bfl.ai "
                                    "before running again")
             raise
@@ -384,12 +389,9 @@ def main():
         return
     if not args.prompt or not args.output:
         p.error("--prompt and --output are required")
-    if args.skip_existing:
-        out_stem = os.path.splitext(args.output)[0]   # without Pillow an earlier run may have kept FLUX's own format
-        have = next((f for f in [args.output] + [out_stem + e for e in (".png", ".jpg", ".jpeg", ".webp")] if os.path.exists(f)), None)
-        if have:
-            print(f"SKIP {have} (exists)")
-            return
+    if args.skip_existing and os.path.exists(args.output):
+        print(f"SKIP {args.output} (exists)")
+        return
     images = ([args.edit] if args.edit else []) + list(args.ref)
     aspect = args.aspect or ("auto" if args.edit else "16:9")
     try:

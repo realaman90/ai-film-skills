@@ -42,19 +42,21 @@ Means over 22 images each — follows the prompt: NB3 4.7, GPT 4.5 · looks real
 
 > A small pottery studio in late afternoon window light. A woman in her fifties trims a bowl on a spinning wheel while a teenage apprentice watches closely; clay on both their hands, shelves of unglazed pots behind them. 35mm documentary photograph, candid, natural skin texture, no posing.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![1a Pottery studio, Nano Banana 3](img/1a_nb3.jpg) | ![1a Pottery studio, GPT Image 2.6 Sunburst](img/1a_gpt.jpg) |
-| follows 5 · real 4 · faults 5 · 24 s · $0.059<br>Trimming is right: bowl upside down, loop tool, ribbons of clay. Hands and faces clean. Wide and evenly lit, so it reads a little tidy. | follows 4 · real 5 · faults 4 · 34 s · $0.043<br>The most documentary frame. The apprentice's hands are out of shot, so clay on both pairs of hands can't be checked, and she looks about 20. Left hand on the bowl is a little mushy. |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/1a_nb3.jpg" alt="1a Pottery studio, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/1a_gpt.jpg" alt="1a Pottery studio, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 5 · real 4 · faults 5 · 24 s · $0.059<br>Trimming is right: bowl upside down, loop tool, ribbons of clay. Hands and faces clean. Wide and evenly lit, so it reads a little tidy.</td><td valign="top">follows 4 · real 5 · faults 4 · 34 s · $0.043<br>The most documentary frame. The apprentice's hands are out of shot, so clay on both pairs of hands can't be checked, and she looks about 20. Left hand on the bowl is a little mushy.</td></tr>
+</table>
 
 **1b Architecture office**
 
 > Four colleagues of different ages around a standing desk in a bright architecture office, reviewing a large printed floor plan. One points at the plan, one laughs, one takes a note. Overcast daylight, documentary photograph.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![1b Architecture office, Nano Banana 3](img/1b_nb3.jpg) | ![1b Architecture office, GPT Image 2.6 Sunburst](img/1b_gpt.jpg) |
-| follows 5 · real 3 · faults 5 · 26 s · $0.060<br>One points, one laughs, one writes; clearly a standing desk; the plan reads as a plan. Catalogue casting and flat, even light give it a stock feel. | follows 4 · real 5 · faults 5 · 33 s · $0.043<br>Four distinct faces with character, a detailed plan. They lean on an ordinary table, not a standing desk. |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/1b_nb3.jpg" alt="1b Architecture office, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/1b_gpt.jpg" alt="1b Architecture office, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 5 · real 3 · faults 5 · 26 s · $0.060<br>One points, one laughs, one writes; clearly a standing desk; the plan reads as a plan. Catalogue casting and flat, even light give it a stock feel.</td><td valign="top">follows 4 · real 5 · faults 5 · 33 s · $0.043<br>Four distinct faces with character, a detailed plan. They lean on an ordinary table, not a standing desk.</td></tr>
+</table>
 
 ## 2. Cut-out on a transparent background
 
@@ -66,19 +68,21 @@ Both models returned real alpha. The cut-outs are shown here on a dark backdrop,
 
 > A matte sage-green ceramic coffee mug with a cork base, three-quarter view, soft studio light from the left, isolated on a fully transparent background, no shadow, no surface.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![2a Ceramic mug, Nano Banana 3](img/2a_nb3.jpg) | ![2a Ceramic mug, GPT Image 2.6 Sunburst](img/2a_gpt.jpg) |
-| follows 5 · real 5 · faults 4 · 18 s · $0.056<br>Real alpha: 65% of pixels fully transparent, mug fully opaque, no shadow or surface. A thin pale fringe shows on dark backdrops. | follows 5 · real 5 · faults 5 · 37 s · $0.107<br>Real alpha. Edge colour matches the mug, so no fringe on any backdrop. Subject alpha tops out at 253 to 254 of 255, which you cannot see. |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/2a_nb3.jpg" alt="2a Ceramic mug, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/2a_gpt.jpg" alt="2a Ceramic mug, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 5 · real 5 · faults 4 · 18 s · $0.056<br>Real alpha: 65% of pixels fully transparent, mug fully opaque, no shadow or surface. A thin pale fringe shows on dark backdrops.</td><td valign="top">follows 5 · real 5 · faults 5 · 37 s · $0.107<br>Real alpha. Edge colour matches the mug, so no fringe on any backdrop. Subject alpha tops out at 253 to 254 of 255, which you cannot see.</td></tr>
+</table>
 
 **2b Golden retriever**
 
 > A golden retriever sitting and facing the camera, full body, isolated on a fully transparent background.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![2b Golden retriever, Nano Banana 3](img/2b_nb3.jpg) | ![2b Golden retriever, GPT Image 2.6 Sunburst](img/2b_gpt.jpg) |
-| follows 5 · real 5 · faults 4 · 19 s · $0.054<br>Crisp single hairs at the fur edge. Faint pale fringe on dark, a sliver of contact shadow under the paws, a few stray near-invisible pixels in one corner. | follows 5 · real 4 · faults 4 · 33 s · $0.107<br>No fringe, but the fur edge is softer, slightly airbrushed, and the coat a touch saturated. Dog fills the frame top to bottom. |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/2b_nb3.jpg" alt="2b Golden retriever, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/2b_gpt.jpg" alt="2b Golden retriever, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 5 · real 5 · faults 4 · 19 s · $0.054<br>Crisp single hairs at the fur edge. Faint pale fringe on dark, a sliver of contact shadow under the paws, a few stray near-invisible pixels in one corner.</td><td valign="top">follows 5 · real 4 · faults 4 · 33 s · $0.107<br>No fringe, but the fur edge is softer, slightly airbrushed, and the coat a touch saturated. Dog fills the frame top to bottom.</td></tr>
+</table>
 
 Mug edges at 2×, on dark: top row Nano Banana 3 (a thin pale rim on the handle), bottom row GPT (no rim).
 
@@ -92,19 +96,21 @@ Mug edges at 2×, on dark: top row Nano Banana 3 (a thin pale rim on the handle)
 
 > A minimalist poster for a bakery's weekend offer. Headline: "Fresh sourdough every Saturday". Below it: "SEK 65 per loaf". Bottom line in small type: "Open 08:00–14:00, Storgatan 12, Malmö". Black type on off-white paper, one simple illustrated loaf.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![3a Bakery poster, Nano Banana 3](img/3a_nb3.jpg) | ![3a Bakery poster, GPT Image 2.6 Sunburst](img/3a_gpt.jpg) |
-| follows 5 · real 5 · faults 5 · 21 s · $0.062<br>0 wrong characters. Price sits directly under the headline as asked, simple line-drawn loaf, true en dash, ö correct. | follows 4 · real 5 · faults 5 · 30 s · $0.072<br>0 wrong characters. Price below the loaf; the loaf is a detailed engraving, not a simple one. |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/3a_nb3.jpg" alt="3a Bakery poster, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/3a_gpt.jpg" alt="3a Bakery poster, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 5 · real 5 · faults 5 · 21 s · $0.062<br>0 wrong characters. Price sits directly under the headline as asked, simple line-drawn loaf, true en dash, ö correct.</td><td valign="top">follows 4 · real 5 · faults 5 · 30 s · $0.072<br>0 wrong characters. Price below the loaf; the loaf is a detailed engraving, not a simple one.</td></tr>
+</table>
 
 **3b Café menu board**
 
 > A café menu board with exactly these six lines, each with its price: "Espresso 32", "Cappuccino 45", "Oat latte 49", "Cinnamon bun 38", "Cardamom bun 38", "Sourdough toast 55". Chalk on a dark green board.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![3b Café menu board, Nano Banana 3](img/3b_nb3.jpg) | ![3b Café menu board, GPT Image 2.6 Sunburst](img/3b_gpt.jpg) |
-| follows 5 · real 4 · faults 5 · 20 s · $0.059<br>All six lines and prices correct. Adds corner flourishes and dot leaders; the lettering looks like a chalk-effect font. | follows 5 · real 5 · faults 5 · 29 s · $0.072<br>Exactly six lines, all correct, convincing hand-chalked lettering. |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/3b_nb3.jpg" alt="3b Café menu board, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/3b_gpt.jpg" alt="3b Café menu board, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 5 · real 4 · faults 5 · 20 s · $0.059<br>All six lines and prices correct. Adds corner flourishes and dot leaders; the lettering looks like a chalk-effect font.</td><td valign="top">follows 5 · real 5 · faults 5 · 29 s · $0.072<br>Exactly six lines, all correct, convincing hand-chalked lettering.</td></tr>
+</table>
 
 ## 4. Edit one object
 
@@ -117,23 +123,25 @@ Each model edited its own pottery image from test 1a. The second row is a differ
 
 > Make only the woman's apron deep blue. Change nothing else.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![4b Apron to deep blue, Nano Banana 3](img/4b_nb3.jpg) | ![4b Apron to deep blue, GPT Image 2.6 Sunburst](img/4b_gpt.jpg) |
-| follows 5 · real 5 · faults 5 · 36 s · $0.061<br>Apron goes deep blue, clay stains kept, nothing else touched (PSNR 50 dB outside the apron). | follows 5 · real 5 · faults 3 · 27 s · $0.055<br>A good deep blue with the stains kept and the composition held, but the whole frame is re-rendered again (31% of outside pixels changed by more than 8 of 255). |
-| ![What Nano Banana 3 changed](img/4b_nb3_diff.jpg) | ![What GPT changed](img/4b_gpt_diff.jpg) |
-| Outside the apron: 0% of pixels changed by more than 8/255 (PSNR 50 dB) | Outside the apron: 31% of pixels changed by more than 8/255 (PSNR 27 dB) |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/4b_nb3.jpg" alt="4b Apron to deep blue, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/4b_gpt.jpg" alt="4b Apron to deep blue, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 5 · real 5 · faults 5 · 36 s · $0.061<br>Apron goes deep blue, clay stains kept, nothing else touched (PSNR 50 dB outside the apron).</td><td valign="top">follows 5 · real 5 · faults 3 · 27 s · $0.055<br>A good deep blue with the stains kept and the composition held, but the whole frame is re-rendered again (31% of outside pixels changed by more than 8 of 255).</td></tr>
+<tr><td valign="top"><img src="img/4b_nb3_diff.jpg" alt="What Nano Banana 3 changed" width="100%"></td><td valign="top"><img src="img/4b_gpt_diff.jpg" alt="What GPT changed" width="100%"></td></tr>
+<tr><td valign="top">Outside the apron: 0% of pixels changed by more than 8/255 (PSNR 50 dB)</td><td valign="top">Outside the apron: 31% of pixels changed by more than 8/255 (PSNR 27 dB)</td></tr>
+</table>
 
 **4a Bowl to tall narrow vase**
 
 > Change only the bowl on the wheel into a tall narrow vase. Keep everything else exactly as it is: both people, their hands, the light, the shelves.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![4a Bowl to tall narrow vase, Nano Banana 3](img/4a_nb3.jpg) | ![4a Bowl to tall narrow vase, GPT Image 2.6 Sunburst](img/4a_gpt.jpg) |
-| follows 5 · real 4 · faults 5 · 27 s · $0.059<br>Only the bowl changed. Outside the edit area no pixel moved by more than 8 of 255 (PSNR 50 dB). Her left hand stays put, so it now sits half behind the vase. | follows 3 · real 5 · faults 2 · 29 s · $0.055<br>Whole frame redrawn: 24% of pixels outside the edit area changed by more than 8 of 255 (PSNR 28 dB). Hands and clay trimmings moved, hair re-rendered. The vase is short and squat, not tall. |
-| ![What Nano Banana 3 changed](img/4a_nb3_diff.jpg) | ![What GPT changed](img/4a_gpt_diff.jpg) |
-| Outside the bowl area: 0% changed (PSNR 50 dB) | Outside the bowl area: 24% changed (PSNR 28 dB) |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/4a_nb3.jpg" alt="4a Bowl to tall narrow vase, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/4a_gpt.jpg" alt="4a Bowl to tall narrow vase, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 5 · real 4 · faults 5 · 27 s · $0.059<br>Only the bowl changed. Outside the edit area no pixel moved by more than 8 of 255 (PSNR 50 dB). Her left hand stays put, so it now sits half behind the vase.</td><td valign="top">follows 3 · real 5 · faults 2 · 29 s · $0.055<br>Whole frame redrawn: 24% of pixels outside the edit area changed by more than 8 of 255 (PSNR 28 dB). Hands and clay trimmings moved, hair re-rendered. The vase is short and squat, not tall.</td></tr>
+<tr><td valign="top"><img src="img/4a_nb3_diff.jpg" alt="What Nano Banana 3 changed" width="100%"></td><td valign="top"><img src="img/4a_gpt_diff.jpg" alt="What GPT changed" width="100%"></td></tr>
+<tr><td valign="top">Outside the bowl area: 0% changed (PSNR 50 dB)</td><td valign="top">Outside the bowl area: 24% changed (PSNR 28 dB)</td></tr>
+</table>
 
 Two follow-up checks: GPT at `--complexity low` (its setting for narrow edits) still redrew the frame (27% and 41% of
 outside pixels), and Nano Banana 3 editing GPT's own pottery image held it steady (0.2%, PSNR 44 dB).
@@ -149,10 +157,11 @@ its content. Nano Banana 3's run 2 is shown; run 1 carried a real car maker's ba
 
 > Using the colours, light and photographic style of the attached image, but none of its content, make a picture of a small delivery van parked outside a flower shop at dawn.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![5 Delivery van, flower shop at dawn, Nano Banana 3](img/5_nb3.jpg) | ![5 Delivery van, flower shop at dawn, GPT Image 2.6 Sunburst](img/5_gpt.jpg) |
-| follows 4 · real 5 · faults 4 · 26 s · $0.067<br>The look matches. Adds a florist loading the van, which nobody asked for; van lettering is garbled. | follows 4 · real 5 · faults 5 · 30 s · $0.047<br>Palette and warm-against-cold light matched, no content copied, clean signage (FLEURS, LIVRAISON), no car badge. Glossier than the reference, and it borrowed the snow. |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/5_nb3.jpg" alt="5 Delivery van, flower shop at dawn, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/5_gpt.jpg" alt="5 Delivery van, flower shop at dawn, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 4 · real 5 · faults 4 · 26 s · $0.067<br>The look matches. Adds a florist loading the van, which nobody asked for; van lettering is garbled.</td><td valign="top">follows 4 · real 5 · faults 5 · 30 s · $0.047<br>Palette and warm-against-cold light matched, no content copied, clean signage (FLEURS, LIVRAISON), no car badge. Glossier than the reference, and it borrowed the snow.</td></tr>
+</table>
 
 ## 6. Layered website hero
 
@@ -165,19 +174,21 @@ with the background attached for light and camera height. The second pair shows 
 
 > Full-frame 16:9 photograph of a small harbour at dawn, soft light from the left, eye-level camera. Keep the upper-left 40% of the frame open calm sky for a headline, and keep the bottom-right corner simple and uncluttered.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![6a Step A: harbour background, Nano Banana 3](img/6a_nb3.jpg) | ![6a Step A: harbour background, GPT Image 2.6 Sunburst](img/6a_gpt.jpg) |
-| follows 5 · real 5 · faults 5 · 34 s · $0.065<br>Upper-left sky open and calm, bottom-right simple, soft light from the left, eye level. Looks like an ordinary real morning. | follows 5 · real 4 · faults 5 · 29 s · $0.043<br>Layout rules kept, sun low on the left. Saturated picture-postcard finish with lighthouse and painted boats. |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/6a_nb3.jpg" alt="6a Step A: harbour background, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/6a_gpt.jpg" alt="6a Step A: harbour background, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 5 · real 5 · faults 5 · 34 s · $0.065<br>Upper-left sky open and calm, bottom-right simple, soft light from the left, eye level. Looks like an ordinary real morning.</td><td valign="top">follows 5 · real 4 · faults 5 · 29 s · $0.043<br>Layout rules kept, sun low on the left. Saturated picture-postcard finish with lighthouse and painted boats.</td></tr>
+</table>
 
 **6b Step B: mooring post layer**
 
 > A weathered wooden mooring post with a coiled rope, very close to the camera, anchored to the bottom-right edge of the frame, isolated on a fully transparent background. Match the attached image's dawn light from the left and its eye-level camera height.
 
-| Nano Banana 3 | GPT Image 2.6 Sunburst |
-|---|---|
-| ![6b Step B: mooring post layer, Nano Banana 3](img/6b_nb3.jpg) | ![6b Step B: mooring post layer, GPT Image 2.6 Sunburst](img/6b_gpt.jpg) |
-| follows 5 · real 5 · faults 5 · 36 s · $0.063<br>Bleeds off the bottom and right edges as asked. Light and colour sit in the scene, rope edges are clean, the sky stays empty. | follows 5 · real 4 · faults 5 · 30 s · $0.055<br>Large, close and anchored to the corner. Warm rim light from the left matches its own background. Very saturated and hyper-detailed. |
+<table>
+<tr><th width="50%">Nano Banana 3</th><th width="50%">GPT Image 2.6 Sunburst</th></tr>
+<tr><td valign="top"><img src="img/6b_nb3.jpg" alt="6b Step B: mooring post layer, Nano Banana 3" width="100%"></td><td valign="top"><img src="img/6b_gpt.jpg" alt="6b Step B: mooring post layer, GPT Image 2.6 Sunburst" width="100%"></td></tr>
+<tr><td valign="top">follows 5 · real 5 · faults 5 · 36 s · $0.063<br>Bleeds off the bottom and right edges as asked. Light and colour sit in the scene, rope edges are clean, the sky stays empty.</td><td valign="top">follows 5 · real 4 · faults 5 · 30 s · $0.055<br>Large, close and anchored to the corner. Warm rim light from the left matches its own background. Very saturated and hyper-detailed.</td></tr>
+</table>
 
 ## Every score
 

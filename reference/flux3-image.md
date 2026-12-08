@@ -1,7 +1,7 @@
 # FLUX 3 Image (Black Forest Labs) — alternative still model
 
-The default still model stays **GPT Image 2.5 Sunburst** ([gpt-image.md](gpt-image.md)). FLUX 3 Image is the
-alternative you offer when someone is not satisfied with a Sunburst still, next to Nano Banana 2.1. The usual way to
+The default still model stays **GPT Image 2.6 Sunburst** ([gpt-image.md](gpt-image.md)). FLUX 3 Image is the
+alternative you offer when someone is not satisfied with a Sunburst still, next to Nano Banana 3. The usual way to
 offer it is the parallel picker (`generate_image_variants.py`, see "Not satisfied?" below).
 
 Docs: https://docs.bfl.ai/flux_3/flux3_image_overview · API: https://docs.bfl.ai/api-reference/utility/generate-an-image-with-flux-3
@@ -97,10 +97,10 @@ Sources: [summary](https://docs.bfl.ai/guides/prompting_summary) · [basics](htt
 ## Not satisfied? — the picker
 
 ```bash
-# Run all three at once (Sunburst + Nano Banana 2.1 + FLUX 3), then send pick.html (with its folder) for a choice
+# Run all three at once (Sunburst + Nano Banana 3 + FLUX 3), then send pick.html (with its folder) for a choice
 python scripts/generate_image_variants.py --prompt "$(cat prompts/hero.txt)" --aspect 16:9 --size 2K --out variants/hero
 # Keep the rejected Sunburst still as Version A and add only the two alternatives
-python scripts/generate_image_variants.py --prompt "..." --keep storyboard/hero.png --models nb21,flux3 --out variants/hero
+python scripts/generate_image_variants.py --prompt "..." --keep storyboard/hero.png --models nb3,flux3 --out variants/hero
 # Lock in the answer
 python scripts/generate_image_variants.py --pick variants/hero B --output storyboard/hero.png
 ```

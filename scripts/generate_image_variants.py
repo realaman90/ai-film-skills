@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """One brief, several image models IN PARALLEL -> a pick page (Version A / B / C) -> lock in the chosen one.
 
-The default still model stays GPT Image 2.5 Sunburst. Use this when someone is NOT satisfied with a Sunburst still
+The default still model stays GPT Image 2.6 Sunburst. Use this when someone is NOT satisfied with a Sunburst still
 (or when they ask to "see options"): it runs the same prompt, refs, aspect and size on every model at once, so
-nobody waits three times. Default set = Sunburst + Nano Banana 2.1 + FLUX 3 Image.
+nobody waits three times. Default set = Sunburst + Nano Banana 3 + FLUX 3 Image.
 
 Same file in two skills (it detects which scripts sit next to it):
     ai-film-studio      scripts/generate_image_variants.py -> generate_image_gpt.py / generate_image_gemini.py / generate_image_flux.py
@@ -18,26 +18,27 @@ Usage:
     python scripts/generate_image_variants.py --prompt "$(cat prompts/hero.txt)" --aspect 16:9 --size 2K --out variants/hero
 
     # Already have a Sunburst still they did not like? Keep it as Version A, add the two alternatives
-    python scripts/generate_image_variants.py --prompt "..." --keep storyboard/hero.png --models nb21,flux3 --out variants/hero
+    python scripts/generate_image_variants.py --prompt "..." --keep storyboard/hero.png --models nb3,flux3 --out variants/hero
 
     # Gather finalists from earlier rounds into one page (no new generation; PATH=LABEL)
     python scripts/generate_image_variants.py --prompt "Two directions, grey October day" --models none \
-        --keep "variants/office/A_sunburst.png=Office · GPT Image 2.5" --keep "variants/street/B_flux3.png=Street · FLUX 3" --out variants/final
+        --keep "variants/office/A_sunburst.png=Office · GPT Image 2.6" --keep "variants/street/B_flux3.png=Street · FLUX 3" --out variants/final
 
     # Lock in the pick (copies the chosen file into place and records it in results.json)
     python scripts/generate_image_variants.py --pick variants/hero B --output storyboard/hero.png
 
 Models (--models, comma list, order = A, B, C ...):
-    sunburst  GPT Image 2.5 Sunburst (default model)   flare  GPT Image 2.5 Flare (fast)
-    nb21      Nano Banana 2.1 (Gemini)                  pro    Nano Banana Pro
-    flux3     FLUX 3 Image (Black Forest Labs)
+    sunburst  GPT Image 2.6 Sunburst (default model)   flare  GPT Image 2.6 Flare (fast)
+    nb3       Nano Banana 3 (Gemini, default set)       pro    Nano Banana Pro
+    nb21      Nano Banana 2.1 (the previous Gemini)     flux3  FLUX 3 Image (Black Forest Labs)
 
 Writes <out>/<letter>_<model>.png, results.json (model, seconds, $ where known, size, errors) and pick.html.
 Share pick.html with the folder (or open it locally); the person answers with a letter.
 Exit status: 0 if at least one image was produced, 1 otherwise.
 
 Fair comparison: same prompt for every model. Write it in plain prose (scene -> subject -> details -> camera ->
-constraints); all three models read that well. Quoted text renders best on Sunburst and FLUX 3.
+constraints); all three models read that well. Quoted text: Sunburst and Nano Banana 3 both got every character
+right in the 2026-12-08 test card (reference/learnings.md); FLUX 3 is reliable too.
 """
 import argparse
 import html
@@ -57,13 +58,14 @@ GPT, GEM, FLUX = (("generate_image_gpt.py", "generate_image_gemini.py", "generat
                   else ("generate_openai.py", "generate_gemini.py", "generate_flux.py"))
 # key: (label, script, extra args, env key, flag style)
 MODELS = {
-    "sunburst": ("GPT Image 2.5 Sunburst", GPT, ["--model", "sunburst"], "OPENAI_API_KEY", "gpt"),
-    "flare": ("GPT Image 2.5 Flare", GPT, ["--model", "flare"], "OPENAI_API_KEY", "gpt"),
+    "sunburst": ("GPT Image 2.6 Sunburst", GPT, ["--model", "sunburst"], "OPENAI_API_KEY", "gpt"),
+    "flare": ("GPT Image 2.6 Flare", GPT, ["--model", "flare"], "OPENAI_API_KEY", "gpt"),
+    "nb3": ("Nano Banana 3", GEM, ["--model", "nb3"], "GEMINI_API_KEY", "gemini"),
     "nb21": ("Nano Banana 2.1", GEM, ["--model", "nb21"], "GEMINI_API_KEY", "gemini"),
     "pro": ("Nano Banana Pro", GEM, ["--model", "pro"], "GEMINI_API_KEY", "gemini"),
     "flux3": ("FLUX 3 Image", FLUX, [], "BFL_API_KEY", "flux"),
 }
-DEFAULT_MODELS = "sunburst,nb21,flux3"
+DEFAULT_MODELS = "sunburst,nb3,flux3"
 # aspects every script accepts
 ASPECTS = ["16:9", "9:16", "3:2", "2:3", "1:1", "21:9", "4:3", "3:4"]
 # GPT Image sizes per aspect (same table as generate_image_gpt.py). ai-creative-studio's generate_openai.py has no
@@ -218,7 +220,7 @@ def write_page(out_dir, meta):
     for r in meta["results"]:
         name = html.escape(r["label"]) + (f" <span class='m'>({html.escape(r['actual_model'])})</span>"
                                           if r.get("actual_model") and r["model"] in ("sunburst", "flare")
-                                          and "2.5" not in (r.get("actual_model") or "") else "")
+                                          and "2.6" not in (r.get("actual_model") or "") else "")
         if r.get("error"):
             body = f"<div class='err'>Not generated: {html.escape(r['error'])}</div>"
         else:
@@ -294,7 +296,7 @@ def main():
     p.add_argument("--edit", default=None)
     p.add_argument("--aspect", default="16:9", choices=ASPECTS)
     p.add_argument("--size", default="2K", type=str.upper, choices=["1K", "2K", "4K"],
-                   help="1K | 2K | 4K — a tier every model understands (Nano Banana on an old google-genai ignores it)")
+                   help="1K | 2K | 4K — a tier every model understands")
     p.add_argument("--force", action="store_true", help="Reuse an --out folder that already holds a run (overwrites it, pays again)")
     p.add_argument("--quality", default="high", help="GPT Image quality (other models ignore it)")
     p.add_argument("--title", default=None, help="Heading on pick.html")

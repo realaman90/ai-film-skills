@@ -1,14 +1,14 @@
 ---
 name: ai-film-studio
 description: |
-  AI film production studio with pre-built scripts: analyze inspiration/reference videos (Gemini), write script + storyboard, generate stills (GPT Image 2.5 Sunburst by default; Flare for previs; when a still is rejected, offer Nano Banana 2.1 and FLUX 3 Image — or run all three in parallel and let the person pick; GPT Image 2 / Seedream 5 as fallbacks), video (Gemini Omni 1.1 Flash, FLUX 3 Video, Seedance 2.5/2.0, LTX 2.5/2.3; Veo 3.1 fallback), audio (ElevenLabs), and assemble the final cut with HyperFrames (HTML→MP4; replaced Remotion) or ffmpeg.
+  AI film production studio with pre-built scripts: analyze inspiration/reference videos (Gemini), write script + storyboard, generate stills (GPT Image 2.6 Sunburst by default; Flare for previs; a one-object edit goes to Nano Banana 3; when a still is rejected, offer Nano Banana 3 and FLUX 3 Image — or run all three in parallel and let the person pick; GPT Image 2 / Seedream 5 as fallbacks), video (Gemini Omni 1.1 Flash, FLUX 3 Video, Seedance 2.5/2.0, LTX 2.5/2.3; Veo 3.1 fallback), audio (ElevenLabs), and assemble the final cut with HyperFrames (HTML→MP4; replaced Remotion) or ffmpeg.
   Also: motion design for a CONCEPT — explain an idea, mechanism or decision as a motion video (three.js + kinetic type, song-led lyric video or narrated), with or without a reference video; the skill pitches the concept itself when there is no reference, writes and generates the song (ElevenLabs lyrics), SFX and the three.js scene contract.
   Use when: creating short films, ads, product promos, brand films, social reels, concept / explainer / motion-design videos, lyric videos, storyboards, video scenes, voiceovers, music, songs with lyrics, sound effects, single photoreal stills (blog headers, social post images, campaign photos, product shots), or any AI-powered media creation — especially "make one like this reference video" or "explain this idea as a video".
   Trigger words: film, movie, video, ad, commercial, promo, product video, reel, storyboard, animate, scene, voiceover, narration, soundtrack, song, lyrics, lyric video, clip, short film, inspiration video, reference video, motion design, motion video, explainer, concept video, three.js, photo, image, still, blog header, hero image.
 user-invocable: true
 metadata:
   author: realaman90
-  version: "2.5.0"
+  version: "2.7.0"
   homepage: "https://github.com/realaman90/skills"
 ---
 
@@ -69,16 +69,20 @@ Words carry the story; labels carry the exact numbers. Show the failure path. En
 |------|------|
 | **Analyze inspiration video(s) → brief + shot plan** | `python scripts/analyze_reference.py --input ref.mp4 --input "https://youtube.com/..." --goal "30s 9:16 promo for X" --brand X --output refs/analysis` |
 | Check available Gemini models | `python scripts/list_models.py [--filter image\|video]` |
-| **Generate still (GPT Image 2.5 Sunburst — default)** | `python scripts/generate_image_gpt.py --prompt "..." --output scene.png [--aspect 9:16] [--size 2K] [--quality high]` |
+| **Generate still (GPT Image 2.6 Sunburst — default)** | `python scripts/generate_image_gpt.py --prompt "..." --output scene.png [--aspect 9:16] [--size 2K] [--quality high]` |
+| **Edit one thing (2.6)** | `python scripts/generate_image_gpt.py --edit still.png --complexity low --prompt "Change only … Keep …" --output still_v2.png` · point at the spot: `--markup circle.png` (transparent overlay, same size). Edits keep the source's shape unless you pass `--aspect` |
+| **Vector logo / looping GIF (2.6)** | `--output logo.svg [--transparent]` · `--output loop.gif --size 512x512 --frames 9 --frame-ms 200` (generations only; ≤ 16 frames; GIF ~25 s / ~$0.06, SVG ~4 min / ~$0.04) |
 | Still with character + set refs | `python scripts/generate_image_gpt.py --prompt "Image 1 = character, image 2 = room ..." --ref char.png --ref set.png --output scene.png` |
 | Inpaint / edit a still | `python scripts/generate_image_gpt.py --prompt "..." --edit src.png [--mask m.png] --output out.png` |
 | Transparent logo / overlay | `python scripts/generate_image_gpt.py --prompt "..." --aspect 1:1 --transparent --output logo.png` |
-| Faster previs / coverage, or the old model | `--model flare` (2.5 small model, ~12 s) · `--model 2` (GPT Image 2); a key without 2.5 access falls back to `gpt-image-2` automatically |
+| Faster previs / coverage, or the old model | `--model flare` (2.6 small model) · `--model sunburst-2.5` / `flare-2.5` / `2`; a key without access steps down 2.6 → 2.5 → `gpt-image-2` automatically |
 | **A/B image models before switching** | `python scripts/compare_image_models.py --prompt "..." [--ref r.png] --quality medium --runs 2 --out refs/ab/x` → `compare.html` |
 | Still via Seedream 5 (BytePlus; feeds Seedance faces) | `python scripts/generate_image_byteplus.py --prompt "..." --output scene.png` |
-| Still via Nano Banana 2.1 (alternative) | `python scripts/generate_image_gemini.py --prompt "..." [--model nb2\|pro\|lite] --output scene.png` |
+| Still via Nano Banana 3 (alternative) | `python scripts/generate_image_gemini.py --prompt "..." [--ref r.png] --aspect 16:9 --size 2K [--model nb21\|pro\|lite] --output scene.png` |
+| **Change one thing in a still** (Nano Banana 3 first) | `python scripts/generate_image_gemini.py --edit still.png --size 2K --prompt "Change only … Change nothing else." --output still_v2.png` (`--mask m.png` = hard limit, white may change) |
+| Cut-out · layers · upscale (Nano Banana 3) | `--background transparent` (PNG with alpha) · `--edit hero.png --layers --thinking high --prompt "Decompose this image into 3 separate full-canvas registered layers …"` (`_layer0.png` = background; full prompt in the script's header) · `--upscale still.png --size 4K` (no prompt) |
 | Still via FLUX 3 Image (alternative; BFL) | `python scripts/generate_image_flux.py --prompt "..." [--ref r.png] [--edit src.png] --aspect 16:9 --size 2K --output scene.png` |
-| **Not satisfied → versions side by side** | `python scripts/generate_image_variants.py --prompt "..." --size 2K --out variants/x` (Sunburst + Nano Banana 2.1 + FLUX 3 in parallel → `pick.html`) · `--keep rejected.png --models nb21,flux3` · lock in: `--pick variants/x B --output scene.png` |
+| **Not satisfied → versions side by side** | `python scripts/generate_image_variants.py --prompt "..." --size 2K --out variants/x` (Sunburst + Nano Banana 3 + FLUX 3 in parallel → `pick.html`) · `--keep rejected.png --models nb3,flux3` · lock in: `--pick variants/x B --output scene.png` |
 | **Video from still (Gemini Omni)** | `python scripts/generate_video_omni.py --prompt "..." --image scene.png --duration 6 --output scene.mp4` |
 | Omni first + last frame / subject refs | `--image start.png --last-frame end.png` · `--ref char.png --ref prop.png` (address as `<IMAGE_REF_0>`) |
 | Omni draft → upscale / extend / edit | `--resolution 360p` then `--upscale draft.mp4 --resolution 4k` · `--extend clip.mp4` · `--edit clip.mp4` · `--previous <id>` |
@@ -143,7 +147,7 @@ node --version                    # 22+ for HyperFrames (npx fetches hyperframes
 ```
 
 `config.env` must define:
-- `OPENAI_API_KEY` — OpenAI (GPT Image stills, default `gpt-image-2.5-sunburst`; optional `GPT_IMAGE_MODEL` overrides it, see [reference/gpt-image.md](reference/gpt-image.md))
+- `OPENAI_API_KEY` — OpenAI (GPT Image stills, default `gpt-image-2.6-sunburst`, falls back to 2.5 → 2 when a project has no access; optional `GPT_IMAGE_MODEL` overrides it, see [reference/gpt-image.md](reference/gpt-image.md))
 - `GEMINI_API_KEY` — Google AI Studio (Omni video, **reference-video analysis**, Nano Banana / Veo fallbacks)
 - `ELEVENLABS_KEY`, `ELEVENLABS_VOICE` — ElevenLabs (voice, music, SFX)
 - `ARK_API_KEY` — BytePlus Ark (Seedance 2.5/2.0, Seedream 5)
@@ -283,10 +287,25 @@ Angle check per still: the tell list in [reference/camera-angles.md](reference/c
 once a still goes to image-to-video it owns the angle, so fix a drifted angle here, not in the clip.
 **Do not generate video until ALL stills are approved.** (Stills cost cents; clips cost dollars.)
 
+**One detail wrong (a sign, a colour, one object, the weather)?** Edit, don't re-roll, and send the edit to **Nano
+Banana 3** first: `generate_image_gemini.py --edit <still> --size 2K --prompt "Change only … Change nothing else."`.
+Measured 2026-12-08: it left the rest of the frame alone (outside the edit, 0% of pixels changed by more than 8/255;
+0.2% when the still came from Sunburst), while a Sunburst edit redrew the whole frame (24–41% of pixels changed, at
+`--complexity low` as well as the default: faces, hands and props shift a little). The edit comes back at Nano Banana's own pixel size (16:9 `2K` = 2720×1530; without
+`--size` it is 1K), so resize if the still must match its neighbours. The alternative when the spot is hard to describe: `generate_image_gpt.py
+--edit <still> --complexity low --markup circle.png` (a circle drawn on a transparent overlay of the same size; "… inside
+the red circle … Remove the red circle"), or `--mask` on the Gemini script. One change per turn.
+
+**Which still model for which job** (test card, 2026-12-08, two runs each; details in
+[reference/nano-banana.md](reference/nano-banana.md#nano-banana-3-when-to-use-it-and-what-we-measured-2026-12-08)):
+people and brand look from a reference → Sunburst; change one object → Nano Banana 3; cut-out on transparent → Nano
+Banana 3 (half the time and price; use Sunburst when the cut-out sits on a dark background); exact words and layered
+hero → either (keep both layered steps on one model). Sunburst stays the default first try.
+
 **Not satisfied with a still?** Sunburst stays the first try. After one rejection that a prompt fix won't solve (the
 look or feel is wrong, not a detail), offer two routes in one question: (a) retry in one alternative —
-`generate_image_gemini.py` (Nano Banana 2.1) or `generate_image_flux.py` (FLUX 3 Image) — or (b) **versions side by side**:
-`generate_image_variants.py --keep <rejected.png> --models nb21,flux3` runs both alternatives in parallel and writes
+`generate_image_gemini.py` (Nano Banana 3) or `generate_image_flux.py` (FLUX 3 Image) — or (b) **versions side by side**:
+`generate_image_variants.py --keep <rejected.png> --models nb3,flux3` runs both alternatives in parallel and writes
 `pick.html` (Version A = the rejected still, B, C). Send the page (the whole folder) to the person and lock in their letter with
 `--pick DIR <letter> --output <path>`. Same prompt for every model. A missing key skips that model and the page says so.
 Prompting notes for FLUX 3: [reference/flux3-image.md](reference/flux3-image.md).
@@ -501,8 +520,8 @@ threshold, Nano Banana geometry drift) and fixes.
 
 | Problem | Fix |
 |---------|-----|
-| Model not found | `python scripts/list_models.py` — names change; LTX `ltx-2-*` ids retired Aug 2026; Omni = `gemini-omni-1.1-flash`; GPT Image = `gpt-image-2`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst` |
-| GPT Image 2.5: `Project … does not have access to model` | not rolled out to that project yet or the org needs API Organization Verification (platform.openai.com → Settings → Organization); the script falls back to `gpt-image-2` unless `--no-fallback` |
+| Model not found | `python scripts/list_models.py` — names change; LTX `ltx-2-*` ids retired Aug 2026; Omni = `gemini-omni-1.1-flash`; GPT Image = `gpt-image-2.6-sunburst`, `gpt-image-2.6-flare`, `gpt-image-2.5-*`, `gpt-image-2` |
+| GPT Image 2.5 / 2.6: `Project … does not have access to model` | not rolled out to that project yet or the org needs API Organization Verification (platform.openai.com → Settings → Organization); the script steps down 2.6 → 2.5 → `gpt-image-2` unless `--no-fallback` |
 | Omni: `no video in response` / HTTP 4xx | check the prompt for policy triggers; editing/extending uploaded video is unavailable in EEA/CH/UK; recover a finished output with `--download <interaction_id>` |
 | Omni `--upscale` → "Exactly one input video is required for edit task" | uploaded-video edits are blocked in EEA/CH/UK; the script now refines the original interaction from `<clip>.mp4.json` (`--previous`) — keep sidecars next to clips |
 | HyperFrames `gsap_exit_missing_hard_kill` | a fade ends within ~0.1 s of the next clip's `data-start` — move it earlier or add a `tl.set` |
@@ -511,7 +530,7 @@ threshold, Nano Banana geometry drift) and fixes.
 | Omni clip too short / long | there is no duration field — `--duration N` writes it into the prompt; chain `--extend` for > 10 s |
 | GPT Image rate limit (5 img/min tier 1, same for 2.5) | generate ≤4 stills in parallel; use `--quality medium` for coverage |
 | FLUX 3 Image ignored part of the brief | read `expanded_prompt` in `<output>.json` (FLUX rewrites the prompt); restate the missed point plainly; quote any screen/sign text exactly. 422 = an unsupported field (no seed/width/negative prompt) |
-| Picker shows "Not generated: GEMINI_API_KEY …" / `API_KEY_INVALID` | that model's key is missing or revoked on this machine; the other versions are still valid — fix the key, then rerun with `--models nb21` into a new `--out` |
+| Picker shows "Not generated: GEMINI_API_KEY …" / `API_KEY_INVALID` | that model's key is missing or revoked on this machine; the other versions are still valid — fix the key, then rerun with `--models nb3` into a new `--out` |
 | Seedance `InputImageSensitiveContentDetected` | photoreal face → use Omni/LTX, or Seedream 5 text-only still → Seedance ([reference/seedance.md](reference/seedance.md)) |
 | `media_host: no hosting configured` / S3 upload failed | set `S3_BUCKET` + `S3_REGION` in `~/config.env`, run `python scripts/media_host.py check`; without `S3_PUBLIC_URL` the script hands Ark a 24 h presigned URL (bucket can stay private) |
 | Seedance `InvalidParameter.TaskTypeConstraint/Mismatch` | edit/extend/first-frame need `ratio=adaptive` (script forces), edit needs `duration=-1` and edit/remove/replace words in the prompt |

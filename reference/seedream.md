@@ -187,9 +187,9 @@ The full loop for a face-containing video beat:
 
 See `seedance.md` → "Bypassing the real-person filter via Seedream 5.0" for the exact mechanics (including when it works and when it fails).
 
-### Hybrid option — Nano Banana 2 + Seedream
+### Hybrid option — Nano Banana + Seedream
 
-You can generate the initial scene composition in **Nano Banana 2** (broader aesthetic range, more documentary) and then pass it as a `--ref` to Seedream. This gets you:
+You can generate the initial scene composition in **Nano Banana** (broader aesthetic range, more documentary) and then pass it as a `--ref` to Seedream. This gets you:
 - Nano Banana's looser, more lifestyle-feeling composition
 - Seedream's BytePlus-native provenance (required for Seedance)
 

@@ -1,12 +1,12 @@
 # Stills prompting — the default brief (every image model)
 
-Every still prompt starts here, whichever model runs it (GPT Image 2.5 Sunburst by default, FLUX 3 Image, Nano Banana 2.1).
+Every still prompt starts here, whichever model runs it (GPT Image 2.6 Sunburst by default, FLUX 3 Image, Nano Banana 3).
 One brief works on all three, so the picker stays a fair comparison. The brief is **natural by default**. When an ask is
 short ("a blog image of our team in Stockholm"), fill the gaps with the defaults below. If you leave them unfilled,
 each model picks its own defaults: golden hour, a centred subject smiling at a laptop, glossy skin and a postcard view.
 That is the "AI look".
 
-Sources (read 2026-10-21, paraphrased): OpenAI [image prompting guide](https://developers.openai.com/api/docs/guides/image-prompting)
+Sources (read 2026-10-21, OpenAI re-read for 2.6 on 2026-11-05, paraphrased): OpenAI [image prompting guide](https://developers.openai.com/api/docs/guides/image-prompting)
 + [image generation](https://developers.openai.com/api/docs/guides/image-generation) + [cookbook](https://developers.openai.com/cookbook/examples/multimodal/image-gen-models-prompting-guide);
 BFL [prompting summary](https://docs.bfl.ai/guides/prompting_summary), [building](https://docs.bfl.ai/guides/prompting_unified_building),
 [style](https://docs.bfl.ai/guides/prompting_unified_style), [technical](https://docs.bfl.ai/guides/prompting_unified_technical),
@@ -25,7 +25,7 @@ prose on the other two.
 |---|---|---|---|
 | 1 | **Use + medium** | One sentence: what kind of picture and what it is for. *"Unedited candid photo taken on a phone, used as the header of a B2B blog post."* | OpenAI: the stated use sets the level of polish. BFL: medium first. Google: say you want an image. |
 | 2 | **Subject + action** | Who is doing what, where each person looks, what the hands hold, how the people relate. Put this BEFORE the setting. | BFL: an environment-first prompt pulls the shot wide. OpenAI: state gaze and object interaction. |
-| 3 | **Setting** | Real place, time of day, season, weather. For a landmark, say which one and from where, and keep the view ordinary. | All three: be specific. Grounding (FLUX, Nano Banana 2.1) gets real places right. |
+| 3 | **Setting** | Real place, time of day, season, weather. For a landmark, say which one and from where, and keep the view ordinary. | All three: be specific. Grounding (FLUX, Nano Banana 3) gets real places right. |
 | 4 | **Light** | Source, direction, quality, colour temperature. | BFL + OpenAI: name the light, not a mood. |
 | 5 | **Details** | 3–6 visible, specific imperfections and props (see §2). | OpenAI: ask for real texture by name. BFL: say what a camera would record. |
 | 6 | **Camera** | Device or lens, height, distance, depth of field, grain or noise, framing. | All three: camera words steer look and framing; they are not exact physics. |
@@ -96,18 +96,27 @@ camera or the moment instead. Use one realism cue, not a stack of them ("unedite
 
 ## 5. Per-model switches (same brief)
 
-- **GPT Image 2.5 Sunburst (default):** labelled blocks are fine. Use `--quality high` for heroes and first frames. If a
-  result falls short, try `--quality xhigh` before rewriting the prompt (OpenAI's own order). Text: quote it, say
-  "exactly once", spell brand names letter by letter. Edits: "change only X" plus the preserve list, repeated every turn.
+- **GPT Image 2.6 Sunburst (default):** labelled blocks are fine; this brief carries over from 2.5 unchanged. Use
+  `--quality high` for heroes and first frames (same price as 2.5 at high). If a result falls short, try `--quality xhigh`
+  before rewriting the prompt (OpenAI's own order). Leave `--complexity` at its default (high) for new stills — with a
+  fully specified brief it changes little. For **edits**, one change per turn with `--complexity low` so nothing else
+  moves, "change only X" plus the preserve list repeated every turn; to point at the spot, draw a circle on a transparent
+  overlay and pass `--markup`. Text: quote it, say "exactly once", spell brand names letter by letter.
   `moderation_blocked` means change the input; never retry it unchanged. Details: [gpt-image.md](gpt-image.md).
 - **FLUX 3 Image:** prose, subject first, keep-outs written as positives. It rewrites the prompt, so check
   `expanded_prompt` in the sidecar. Grounding stays on for real places; turn it off (`--no-grounding`) for invented
   brand scenes so web imagery doesn't leak in. Draft at `768sq`/`1K`, final at `2K`. Text: quote + position + type
   treatment, `\n` for line breaks, one layout box per text block. Details: [flux3-image.md](flux3-image.md).
-- **Nano Banana 2.1:** a narrative paragraph opening "A photorealistic … photo of …" (or "Create an image of …"). State
-  the aspect ratio in the prompt as well as with `--aspect`. Sizes use an uppercase K (`1K` `2K` `4K`; no 512 on 2.1).
-  Up to 10 object and 5 character references (14 in total). Edits: "Using the provided image, change only … Keep everything
-  else exactly the same, preserving the original style, lighting and composition." Details: [nano-banana.md](nano-banana.md).
+- **Nano Banana 3:** a narrative paragraph opening "A photorealistic … photo of …" (or "Create an image of …"). Shape
+  and size come from `--aspect` and `--size` (`1K` `2K` `4K` `8K`, uppercase K; 16:9 at `2K` is 2720×1530). Up to 14
+  reference images (about 10 objects + 4 characters). It is the **first choice for "change only X"**: "Change only …
+  Change nothing else." left every pixel outside the edit alone in our test, on its own stills and on Sunburst's; pass
+  `--size 2K`, or the edit comes back at 1K. Habits from the 2026-12-08 test card: it adds a title or ornaments to a
+  poster or menu unless told "No title, no other text, no decoration."; it paints real brand badges and garbled lettering
+  on vehicles unless told "No brand logos or badges, no lettering on the vehicle."; an object that must run off the frame
+  needs "touching the bottom and right edges of the frame"; people look a little polished, so give documentary cues
+  (available light, unposed, mid-task). For a cut-out use `--background transparent` and check the edge on a dark
+  backdrop (a faint pale fringe). Details: [nano-banana.md](nano-banana.md).
 
 ## 6. Before you show it — the AI-tell check
 
@@ -156,7 +165,7 @@ the USE sentence ("used as the header of a <brand> blog post"), never in the sce
 
 ## 8. Example gallery — briefs that worked first time (brand-neutral)
 
-All four: GPT Image 2.5 Sunburst, `--quality high`, one run each, no re-rolls (2026-10-21, about 31–34 s and $0.04–0.05 each).
+All four: GPT Image 2.5 Sunburst (the default then), `--quality high`, one run each, no re-rolls (2026-10-21, about 31–34 s and $0.04–0.05 each).
 The full briefs sit next to the thumbnails in [examples/stills/](examples/stills/). Copy the closest one and change the nouns.
 
 | Use | Settings | Thumbnail | Brief | What makes it work |

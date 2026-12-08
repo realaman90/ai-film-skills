@@ -1,24 +1,76 @@
-# Nano Banana 2.1 -- Complete Image Prompting Guide
+# Nano Banana 3 -- Complete Image Prompting Guide
 
-> **2026-10-06 — Nano Banana 2.1 (`gemini-nano-banana-2.1`, GA) is now the default Gemini image model** (`--model nb21`, or `2.1`).
-> Better visual design, typography, mask-based editing and subject consistency than Nano Banana 2; ~$0.034 / 1K, $0.050 / 2K, $0.076 / 4K
-> (half of Nano Banana 2 at 1K). Thinking is always on (Google default level `medium`). Up to 14 reference images. Same `generateContent`
-> call as Nano Banana 2, so the prompting frameworks below apply unchanged. Verified live 2026-10-06 (1K ~15 s; 2K 16:9 = 2752x1536).
-> Gemini image models have NO free tier: a key whose project lacks billing gets `429 RESOURCE_EXHAUSTED ... limit: 0` — enable billing, or use GPT Image.
+> **2026-12-08 — Nano Banana 3 (`gemini-nano-banana-3`, GA) is now the default Gemini image model** (`--model nb3`, or `3`).
+> New over 2.1: **8K**, **real transparent PNGs**, **layer decomposition**, **hard-mask edits**, **direct upscaling**, 14 aspect
+> ratios, 65,536 output tokens. Same price as 2.1: $0.034 / 1K · $0.050 / 2K · $0.113 / 4K · $0.340 / 8K, plus thinking tokens
+> (about +$0.002 to $0.01 at the default `medium`). Verified live 2026-12-08: 1K ~9-14 s (16:9 = 1344x756), 2K ~18-26 s (16:9 = 2720x1530).
+> `scripts/generate_image_gemini.py` now talks REST to the **Interactions API** (stdlib only: no `google-genai`, no Pillow), so
+> `--size` works on every machine. Gemini image models have NO free tier: a key whose project lacks billing gets
+> `429 ... limit: 0` — enable billing, or use GPT Image.
 
-> **2026-09: Nano Banana is now the FALLBACK.** Default still model is GPT Image 2.5 Sunburst — see `gpt-image.md` and `scripts/generate_image_gpt.py`. This script is `scripts/generate_image_gemini.py`.
+> **Still the ALTERNATIVE.** Default still model is GPT Image 2.6 Sunburst — see `gpt-image.md` and `scripts/generate_image_gpt.py`.
+> **Exception, measured 2026-12-08: a "change only X" edit goes to Nano Banana 3 first** (it leaves the rest of the picture
+> pixel-stable; GPT Image redraws the frame). Full head-to-head in the next section and in `learnings.md`.
 
-> **2026-09 update — model ids.** `generate_image_gemini.py` aliases: `--model nb2` → `gemini-3.1-flash-image` (Nano Banana 2, GA; was the default until 2026-10-06; the `-preview` id still works),
-> `--model pro` → `gemini-3-pro-image` (Nano Banana Pro — best likeness, typography and brand-text fidelity; use for hero stills, packaging, anything with words),
-> `--model lite` → `gemini-3.1-flash-lite-image` (Nano Banana 2 Lite — cheapest, for coverage/variants). Run `python scripts/list_models.py --filter image` when in doubt.
-> `--size` is ignored unless the installed `google-genai` exposes `ImageConfig.image_size` (1.47.0 does not).
-
+> **Model aliases** (`--model`): `nb3` → `gemini-nano-banana-3` (default) · `nb21` → `gemini-nano-banana-2.1` (default from 2026-10-06
+> to 2026-12-07) · `nb2` → `gemini-3.1-flash-image` (Nano Banana 2, **deprecated**; the only one with a `512` size) ·
+> `pro` → `gemini-3-pro-image` (Nano Banana Pro: dense or professional typography, 4x the price) · `lite` → `gemini-3.1-flash-lite-image`
+> (1K drafts). All five verified on the REST path 2026-12-08. `gemini-2.5-flash-image` shuts down 2027-03-15. Run
+> `python scripts/list_models.py --filter image` when in doubt.
 
 Source: Google Cloud Blog "The ultimate Nano Banana prompting guide" + Google DeepMind prompt guide
 
-## Google's current guidance (read 2026-10-21, paraphrased) — start from [stills-prompting.md](stills-prompting.md)
+## Nano Banana 3: when to use it and what we measured (2026-12-08)
 
-Sources: [Gemini image generation docs](https://ai.google.dev/gemini-api/docs/image-generation) ·
+Head-to-head against GPT Image 2.6 Sunburst: 11 prompts, six jobs, two runs each, 44 images, 16:9 at 2K
+(`model-tests/nb3-vs-sunburst-2026-12-08/` on the machine that ran it; summary in `learnings.md`).
+
+| Job | Use | What we saw |
+|---|---|---|
+| Photo with people | **GPT Sunburst** | GPT looks candid (5/5 real); NB3 follows the brief more literally and broke no hands, but group shots look like stock (3/5). |
+| Cut-out on transparent | **Nano Banana 3** | Both give true alpha. NB3: 19 s and $0.055 against 35 s and $0.107, crisper fur. NB3 leaves a faint pale fringe that shows only on dark backgrounds; GPT's hard edges are cleaner there. |
+| Exact words | Either | 0 wrong characters in all 8 images (ö and en dash included). GPT for chalk / hand lettering; NB3 for clean minimal type. |
+| Edit one object | **Nano Banana 3** | NB3: nothing outside the edit moved (PSNR 50 dB); on a GPT-made still 0.2% (PSNR 44 dB). GPT: 24-31% of outside pixels changed (PSNR 28 dB), and 27-41% at `--complexity low`. |
+| Brand look from a reference | GPT Sunburst, narrowly | NB3 matches an understated look better, but put a real car-brand badge on a van and garbled small lettering. |
+| Layered hero (background + transparent layer) | Either, same model for both steps | Both keep copy space and cut cleanly. NB3 looks more like a photo; one of two layers was not anchored to the frame edge. |
+
+Prompt habits that came out of it (add these lines for Nano Banana 3):
+
+- Text boards and posters: **"No title, no other text, no decoration."** It added a `CAFÉ MENU` heading to a board that asked for exactly six lines.
+- Vehicles, devices, packaging: **"No brand logos or badges, no lettering on the vehicle."**
+- Overlay layers: **"touching the bottom and right edges of the frame"** (name the edges). "Anchored to the corner" was not enough once.
+- People: add the documentary cues from `stills-prompting.md` (candid, available light, unposed). Left alone it casts and lights like a stock shoot.
+- A cut-out that will sit on a **dark** background: look at the edge on dark before shipping, or make that one with GPT.
+
+### Flags (all Nano Banana 3 unless noted)
+
+| Want | Flag | Notes |
+|---|---|---|
+| Size | `--size 1K\|2K\|4K\|8K` | Uppercase K. 1K is the default. 16:9 = 1344x756 / 2720x1530 / 5440x3060 / 10880x6120. 8K is NB3 only; `512` is Nano Banana 2 only. |
+| Shape | `--aspect` | 1:1, 1:4, 1:8, 2:3, 3:2, 3:4, 4:1, 4:3, 4:5, 5:4, 8:1, 9:16, 16:9, 21:9. Default 16:9; an `--edit` keeps its source's shape. |
+| References | `--ref` (repeatable) | Up to 14 images in total (about 10 objects + 4 characters). |
+| Edit | `--edit src.png --size 2K` | Comes back at 1K unless `--size` is given. Say "change only X, keep everything else exactly the same". |
+| Hard mask | `--edit src.png --mask mask.png` | Mask = PNG, same pixel size, **white = may change**. Base at least 512x512. Returns the base's size. Measured once: 1.6% of pixels outside the mask changed by more than 8/255. |
+| Transparent PNG | `--background transparent` | Real RGBA; the `SAVED` line says `alpha`. Needs a `.png` output. Without the flag a "transparent background" prompt can come back with a painted checkerboard. |
+| Cut a subject out | `--edit photo.png --background transparent` | "Extract only the dog onto a transparent background, keep its position." |
+| Layers for parallax | `--edit hero.png --layers --thinking high` | Prompt-driven: name each group. Writes `<name>_layer0.png` (inpainted background), `_layer1.png` … Layers come back at the API's size for that shape, so stack them on the returned layer0, not on the original. `.png` only; do not add `--background transparent`. |
+| Upscale | `--upscale img.png --size 2K\|4K\|8K` | Image only: no prompt, no aspect (a prompt is a 400). Default 2K. Measured 1344x756 → 2688x1512 in 14 s for $0.050. 8K needs a 2K-class input. |
+| Refine by talking | `--previous <interaction id>` | Every run prints its id. Keeps the previous shape. |
+| Thinking | `--thinking minimal\|medium\|high` | Always on; default medium; billed at $7.50 / 1M. Measured: 300-1,150 tokens at medium, 3,256 for a layer split at high. |
+| Older model | `--model nb21\|nb2\|pro\|lite` | The NB3-only flags are refused locally on these. |
+
+**One request, one bill.** The script re-sends a request only when the API clearly turned it away (HTTP 429 / 503, or no
+connection). Once accepted it polls the same interaction; a 5xx, a dropped connection, a timeout or an answer without an
+image stops with the reason and the interaction id instead of paying for a second image. Raise `--timeout` for 4K / 8K /
+`--thinking high` (default 300 s; 900 s for 4K / 8K).
+
+**Measured cost per image (2026-12-08, tokens the API reported):** 1K $0.036-0.040 · 2K $0.054-0.067 · 2 layers at 1K with
+`--thinking high` $0.093 · upscale to 2K $0.050. Nano Banana Pro at 1K: $0.136. Lite at 1K: $0.034.
+
+## Google's current guidance (read 2026-12-08, paraphrased) — start from [stills-prompting.md](stills-prompting.md)
+
+Sources: [Gemini image generation docs](https://aistudio.google.com/docs/image-generation) (the old `ai.google.dev/gemini-api/docs/*`
+pages redirect there) ·
 [prompting blog post (2.5 era)](https://developers.googleblog.com/en/how-to-prompt-gemini-2-5-flash-image-generation-for-the-best-results/) ·
 [Gemini image best practices](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/gemini-image-generation-best-practices)
 
@@ -29,55 +81,74 @@ Sources: [Gemini image generation docs](https://ai.google.dev/gemini-api/docs/im
   [Aspect ratio] format.* Fill the slots with the natural defaults, not with "golden hour" and "85mm bokeh".
 - **Realism steer from Google's own gallery:** say it is a captured photo, not a miniature or a render.
 - **Negatives:** there is no negative-prompt field. Describe the positive version ("an empty, deserted street").
-- **Text:** quote it, describe the font in words, and add "no other text". Nano Banana Pro is the pick for dense or
-  professional typography. Complex text can need a retry or two.
+- **Text:** quote it, describe the font in words, and add "no other text". Nano Banana 3 got every character right in our
+  test; Nano Banana Pro remains Google's pick for dense or professional typography.
 - **Edits:** "Using the provided image, change only [element] to [new]. Keep everything else exactly the same, preserving
   the original style, lighting and composition." To combine images: "take [element] from image 1 and place it on
-  [element] from image 2", with lighting and shadows adjusted to match. When adding a reference to an edit, say
-  "do not change the input aspect ratio" (with mixed ratios, the output follows the last image; documented for 2.5).
-- **References (current table, verify before relying on it):** 2.1 and 2 take up to 10 object and 5 character refs; Pro takes 6
-  object and 3 style refs; Lite takes 14 object and 4 character refs; 14 images is the hard cap. (The older numbers in the specs table
-  below came from an earlier guide.)
-- **Sizes:** 1K default, 2K, 4K, always with an uppercase K ("1k" is rejected). 512 exists only on Nano Banana 2, not on 2.1.
-  Lite is 1K only. On this Mac, `google-genai` 1.47 has no `image_size`, so `--size` is ignored and the output is about 1K.
-- **2.1 specifics:** it is Google's recommended workhorse. Thinking is always on (2.1 defaults to `medium`), and
-  Google Search + Image Search grounding help with real places. Multi-turn chat is Google's recommended way to iterate.
-  After many edits, features drift: start a fresh turn with the full character description. Every output carries SynthID.
+  [element] from image 2", with lighting and shadows adjusted to match. For a region that must not spill, use a hard mask.
+- **References:** Nano Banana 3 takes up to 14 images (10 objects + 4 characters). Pro takes 6 objects, 5 characters and
+  3 style refs. 14 images is the hard cap.
+- **Sizes:** 1K default, 2K, 4K, 8K (NB3), always with an uppercase K ("1k" is rejected). 512 exists only on Nano Banana 2.
+  Lite is 1K only.
+- **Output format:** the API returns JPEG unless PNG is requested. The script asks for PNG whenever `--output` ends in `.png`
+  (and always for transparent and layered output).
+- **Nano Banana 3 specifics:** Google says to use it for new projects. Thinking is always on (default `medium`) and is billed.
+  Google Search + Image Search grounding exists (not wired into the script). Multi-turn (`--previous`) is Google's
+  recommended way to iterate. After many edits features drift: start a fresh turn with the full character description.
+  Every output carries SynthID. Batch is supported at half price (not wired).
 
 ## Models
 
-| Model | API ID | Base | Speed | Text Rendering |
-|-------|--------|------|-------|----------------|
-| **Nano Banana 2.1** (default) | `gemini-nano-banana-2.1` | Gemini (Oct 2026) | Fast (~16 s at 1K) | Clean short labels; better typography than 2 |
-| Nano Banana 2 | `gemini-3.1-flash-image-preview` | Gemini 3.1 Flash | Fast | Short words only |
-| Nano Banana Pro | `gemini-3-pro-image-preview` | Gemini 3 Pro | Slower | Flawless sentences |
+| Model | API ID | `--model` | Sizes | Price per image (verified 2026-12-08) | Use it for |
+|-------|--------|-----------|-------|----------------------------------------|------------|
+| **Nano Banana 3** (default) | `gemini-nano-banana-3` | `nb3` | 1K, 2K, 4K, 8K | $0.034 · $0.050 · $0.113 · $0.340 (+ thinking) | Edits, cut-outs, layers, upscales, general stills |
+| Nano Banana 2.1 | `gemini-nano-banana-2.1` | `nb21` | 1K, 2K, 4K | $0.034 · $0.050 · $0.113 (+ thinking) | Only to match stills made before 2026-12-08 |
+| Nano Banana Pro | `gemini-3-pro-image` | `pro` | 1K, 2K, 4K | $0.134 (1K / 2K) · $0.24 (4K) | Dense, professional typography |
+| Nano Banana 2 Lite | `gemini-3.1-flash-lite-image` | `lite` | 1K | $0.034 | Cheap drafts |
+| Nano Banana 2 (deprecated) | `gemini-3.1-flash-image` | `nb2` | 512, 1K, 2K, 4K | $0.045 · $0.067 · $0.101 · $0.151 | Nothing new |
+
+Token prices: Nano Banana 3 and 2.1 input $1.50 / 1M, text + thinking output $7.50 / 1M, image output $30 / 1M (1,120 tokens at 1K,
+1,680 at 2K, 3,780 at 4K, 11,340 at 8K). Batch is half price. (An earlier version of this file listed 2.1 at $0.076 for 4K; Google's
+model page says $0.113.)
 
 ### Tech Specs
 
-| Spec | Nano Banana 2 (3.1 Flash) | Nano Banana Pro (3 Pro) |
-|------|---------------------------|------------------------|
-| Input tokens | 131,072 max | 65,536 max |
-| Output tokens | 32,768 max | 32,768 max |
-| Resolutions | 512, 1K, 2K, 4K | 1K, 2K, 4K |
-| Aspect ratios | 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1 | 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 |
-| Object refs | Up to 10 | Up to 6 |
-| Character refs | Up to 4 | Up to 5 |
-| Total refs | Up to 14 | Up to 11 |
-| Knowledge cutoff | January 2025 | January 2025 |
-| Live data | Real-time web search | Real-time web search |
-| Trust & safety | C2PA + SynthID watermark | C2PA + SynthID watermark |
+| Spec | Nano Banana 3 | Nano Banana 2.1 | Nano Banana Pro |
+|------|---------------|-----------------|-----------------|
+| Input tokens | 131,072 max | 131,072 max | 65,536 max |
+| Output tokens | 65,536 max | 32,768 max | 32,768 max |
+| Resolutions | 1K, 2K, 4K, 8K | 1K, 2K, 4K | 1K, 2K, 4K |
+| 16:9 pixels at 1K (measured) | 1344x756 | 1376x768 | 1376x768 |
+| Aspect ratios | 1:1, 1:4, 1:8, 2:3, 3:2, 3:4, 4:1, 4:3, 4:5, 5:4, 8:1, 9:16, 16:9, 21:9 | same family | 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9 |
+| Input images | Up to 14 (10 objects + 4 characters) | Up to 14 | 6 objects, 5 characters, 3 style |
+| Transparent PNG, layers, hard mask, upscale | Yes | No | No |
+| Thinking | Always on: minimal / medium / high | Always on | Not selectable |
+| Trust & safety | SynthID watermark | SynthID watermark | C2PA + SynthID watermark |
 
-### API Parameters
+### API Parameters (Interactions API, what the script sends)
 
-```python
-config=types.GenerateContentConfig(
-    response_modalities=["TEXT", "IMAGE"],  # MUST include IMAGE
-    image_config=types.ImageConfig(
-        aspect_ratio="16:9",   # any supported ratio
-        image_size="2K",       # 512, 1K, 2K, 4K (uppercase K)
-    ),
-)
+```http
+POST https://generativelanguage.googleapis.com/v1beta/interactions
+x-goog-api-key: $GEMINI_API_KEY
+Api-Revision: 2026-05-20
+Content-Type: application/json
 ```
+```json
+{
+  "model": "gemini-nano-banana-3",
+  "input": [
+    {"type": "image", "mime_type": "image/png", "data": "<base64>"},
+    {"type": "text", "text": "Change only the mug to terracotta. Keep everything else exactly the same."}
+  ],
+  "response_format": {"type": "image", "mime_type": "image/png", "aspect_ratio": "16:9",
+                      "image_size": "2K", "background": "transparent"},
+  "generation_config": {"thinking_level": "medium"}
+}
+```
+The answer is synchronous: `status: "completed"`, images as base64 in `steps[]` of type `model_output` → `content[]` of type `image`
+(a `thought` step can carry draft images: skip it). `usage` reports image and thinking tokens. Hard mask: mark the two inputs with
+`"annotations": [{"type": "image_metadata", "reference_type": "base_image" | "mask"}]`. Upscale: image-only input plus
+`"generation_config": {"image_config": {"task": "upscale"}}`. Refine: `"previous_interaction_id": "<id>"`.
 
 ---
 

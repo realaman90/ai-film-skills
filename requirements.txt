@@ -1,4 +1,4 @@
-# Image + video generation (Gemini Nano Banana 2 / Veo 3.1)
+# Gemini SDK: reference analysis, list_models.py, Veo 3.1 (Nano Banana stills and Omni video use plain REST)
 google-genai>=0.3.0
 
 # Image manipulation (only generate_image.py)

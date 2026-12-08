@@ -7,7 +7,7 @@ End-to-end AI film production for Claude Code. The agent handles creative decisi
 | Stage | Tool | Backed by |
 |---|---|---|
 | **Inspiration / reference analysis** | `analyze_reference.py` | Gemini video understanding (`gemini-3.8-flash`), ffmpeg scene detection, yt-dlp |
-| Storyboard stills | `generate_image_gpt.py` (+ `generate_image_byteplus.py`, `generate_image_gemini.py`) | **GPT Image 2.5 Sunburst** (OpenAI, default; Flare and GPT Image 2 via `--model`); Seedream 5 (Ark) and Nano Banana 2.1 (Gemini) as fallbacks |
+| Storyboard stills | `generate_image_gpt.py` (+ `generate_image_byteplus.py`, `generate_image_gemini.py`) | **GPT Image 2.6 Sunburst** (OpenAI, default; Flare, 2.5 and GPT Image 2 via `--model`); Nano Banana 3 (Gemini) as the alternative and the first choice for one-object edits, cut-outs, layers and upscales; Seedream 5 (Ark) as a fallback |
 | Cinematic video | `generate_video_omni.py`, `generate_video_flux.py`, `generate_video_seedance.py`, `generate_video_ltx.py` (+ `generate_video_veo.py`) | **Gemini Omni 1.1 Flash**, **FLUX 3 Video** (BFL), Seedance 2.5 / 2.0 / mini, LTX 2.5 / 2.3; Veo 3.1 fallback |
 | Voiceover / music / SFX | `generate_tts.py`, `generate_music.py`, `generate_sfx.py` | ElevenLabs |
 | **Songs with lyrics** (lyric videos) | `generate_song.py` + `song_lyrics.py` (take scoring, line timings) | ElevenLabs Music v2.5 composition plans; local Whisper |
@@ -55,7 +55,7 @@ Required keys (free tiers exist for most):
 
 | Key | Provider | Used by |
 |---|---|---|
-| `OPENAI_API_KEY` | [OpenAI](https://platform.openai.com/api-keys) | GPT Image stills (default 2.5 Sunburst; `GPT_IMAGE_MODEL` overrides) |
+| `OPENAI_API_KEY` | [OpenAI](https://platform.openai.com/api-keys) | GPT Image stills (default 2.6 Sunburst, falls back to 2.5 → 2; `GPT_IMAGE_MODEL` overrides) |
 | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/apikey) | Omni video, reference-video analysis, Nano Banana / Veo fallbacks |
 | `ELEVENLABS_KEY`, `ELEVENLABS_VOICE` | [ElevenLabs](https://elevenlabs.io) | voice, music, SFX |
 | `ARK_API_KEY` | [BytePlus Ark](https://console.byteplus.com/ark) | Seedance 2.5 / 2.0, Seedream 5 |
@@ -70,7 +70,7 @@ Required keys (free tiers exist for most):
 python scripts/analyze_reference.py --input "https://www.youtube.com/watch?v=..." \
   --goal "30s vertical product promo for X" --brand X --output refs/analysis
 
-# 1. Storyboard still (GPT Image 2.5 Sunburst, the default)
+# 1. Storyboard still (GPT Image 2.6 Sunburst, the default)
 python scripts/generate_image_gpt.py \
   --prompt "A narrow Kyoto street at dusk, lanterns lit, light rain" \
   --output scene_01.png --aspect 16:9
@@ -111,7 +111,7 @@ See [`SKILL.md`](SKILL.md#step-6-assemble-with-hyperframes) and [`reference/hype
 | FLUX 3 Video (modes, keyframes, multi-shot, dialogue, draft workflow) | [`reference/flux3.md`](reference/flux3.md) |
 | FLUX 3 camera & style vocabulary (BFL cheat sheet: shot sizes, angles, moves, focus, lenses, time, light, transitions, rigs, VFX, art direction) | [`reference/flux3-camera.md`](reference/flux3-camera.md) |
 | Camera angles for every model (five dials; 19 cards with the story job, what to write, the model's wrong cousin and its tell) | [`reference/camera-angles.md`](reference/camera-angles.md) |
-| Nano Banana prompting (fallback) | [`reference/nano-banana.md`](reference/nano-banana.md) |
+| Nano Banana 3: when to use it, flags, measured costs, the 2026-12-08 test card against Sunburst, prompting | [`reference/nano-banana.md`](reference/nano-banana.md) |
 | Veo 3.1 prompting (fallback) | [`reference/veo.md`](reference/veo.md) |
 | Seedance 2.5 / 2.0 (incl. content policy gotchas) | [`reference/seedance.md`](reference/seedance.md) |
 | Seedream 5 (BytePlus stills that pass the Seedance face filter) | [`reference/seedream.md`](reference/seedream.md) |
@@ -155,6 +155,32 @@ rewritten for 2.5; `reference/nano-banana.md` repaired (a bulk banner insert had
 Fixes from an adversarial audit: `--aspect 16:9 --size 1K` is now a true 16:9 (1536×864; the old 1536×1024 is `--aspect 3:2`),
 4:3 / 3:4 4K presets now fit the 8.29 MP limit, a `--mask` no longer leaks into the reference images, and cost bookkeeping
 can never trigger a second (billed) generation.
+
+### Added in 2.6.0 (2026-11-05)
+GPT Image 2.6 (released 2026-11-04): **default still model = `gpt-image-2.6-sunburst`** (`flare` = `gpt-image-2.6-flare`;
+`sunburst-2.5` / `flare-2.5` keep the old ids). Fallback chain on an access error: 2.6 → 2.5 → `gpt-image-2` (complexity
+dropped on 2.5, which rejects it; SVG/GIF never fall back). New flags in `generate_image_gpt.py`: `--complexity low|medium|high`
+(planning effort, default high; low for targeted edits), `--markup overlay.png` (markup-guided edits, JSON edit request),
+`.svg` output with `--svg-model` (SVG author, required by the API), `.gif` output with `--frames` (2–16, the API cap) and
+`--frame-ms`; 400 / `image_generation_user_error` are no longer retried. `compare_image_models.py` default set =
+`sunburst-2.5,sunburst,flare` plus `--complexity low,medium,high`; `cost_report.py` prices 2.6 (low 4.2× / medium 3.3× the
+2.5 tokens, high+ equal). `reference/gpt-image.md` rewritten for 2.6; `stills-prompting.md` §5 got the edit rules.
+
+### Added in 2.7.0 (2026-12-08)
+Nano Banana 3 (`gemini-nano-banana-3`, GA 2026-12-08) is the Gemini still model: `generate_image_gemini.py` now defaults to
+it (`--model nb21|nb2|pro|lite` keep the older ones) and talks REST to the Interactions API (no `google-genai`, Python 3.9 OK).
+`--size` works (`1K` `2K` `4K` `8K`; the old script silently dropped it when the installed `google-genai` was too old, so
+stills came back at 1K), plus `--background transparent` (real alpha),
+`--mask` (hard-mask edit), `--layers` (layer decomposition), `--upscale` (2K / 4K / 8K, no prompt), `--thinking`,
+`--previous` (refine by interaction id), `--dry-run`, JPEG output and a cost line from the reported tokens. An edit keeps
+its source's shape. **One request, one bill:** a request is re-sent only on HTTP 429 / 503 or no connection; a timeout, a
+5xx or an answer without an image stops with the reason. The picker's default set is Sunburst + Nano Banana 3 + FLUX 3
+(`--models nb3,flux3`).
+
+Test card against GPT Image 2.6 Sunburst (11 prompts, two runs each, 44 images): Sunburst stays the default; **one-object
+edits go to Nano Banana 3 first** (it left the rest of the frame alone, Sunburst redrew it); cut-outs are a tie on quality
+at half the time and price on Nano Banana 3; exact words and layered heroes are a tie; people and brand look from a
+reference stay with Sunburst. Numbers in [`reference/nano-banana.md`](reference/nano-banana.md) and `learnings.md`.
 
 ### Added in 2.4.0 (2026-09-27)
 **Motion design for a concept**: explain an idea, mechanism or decision as a motion video, **with or without a reference

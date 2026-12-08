@@ -408,7 +408,7 @@ Bottom row — portraits:
 - Left profile close-up
 - Right profile close-up
 
-**Canonical generator prompt** (run via Seedream 5.0 or Nano Banana 2 with a single starter reference of the character):
+**Canonical generator prompt** (run via Seedream 5.0 or Nano Banana with a single starter reference of the character):
 
 ```
 Create a professional character reference sheet based strictly on the uploaded

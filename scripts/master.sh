@@ -11,7 +11,9 @@ set -euo pipefail
 cmd="${1:?render|conform|join|probe}"; shift
 case "$cmd" in
   render)
-    proj="${1:?project dir}"; out="${2:?output mp4}"; raw="${out%.mp4}_raw.mp4"
+    proj="${1:?project dir}"; out="${2:?output mp4}"
+    mkdir -p "$(dirname "$out")"; out="$(cd "$(dirname "$out")" && pwd)/$(basename "$out")"   # the renderer runs inside the project; keep paths absolute
+    raw="${out%.mp4}_raw.mp4"
     "$(dirname "$0")/render_hyperframes.sh" "$proj" "$raw" --quality high
     ffmpeg -y -loglevel error -i "$raw" -c:v copy -af "loudnorm=I=-14:TP=-1.5:LRA=11" -c:a aac -b:a 256k -movflags +faststart "$out"
     "$0" probe "$out" ;;

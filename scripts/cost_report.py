@@ -6,7 +6,7 @@ folder), GPT Image / Seedream / Nano Banana stills (png count, quality guessed f
 files and Gemini analysis JSONs, then prices them with the list rates below. Prices are approximate — check the
 provider dashboards for the exact bill. Update RATES when prices change.
 
-Usage: python scripts/cost_report.py /path/to/project [--seedance-dirs eras,clips] [--image-quality medium] [--image-model gpt-image-2]
+Usage: python scripts/cost_report.py /path/to/project [--seedance-dirs eras,clips] [--image-quality medium] [--image-model gpt-image-2.5]
 """
 import argparse, glob, json, os, re, subprocess
 from collections import Counter
@@ -16,7 +16,10 @@ RATES = {
     "seedance_per_s": 0.21,                                                 # Seedance 2.5 720p (≈ $1.50 per 7 s take)
     "ltx_per_s": 0.06,                                                      # LTX 2.5 fast
     "flux_per_s": {"draft": 0.06, "hd": 0.17, "fhd": 0.29, "v2v_draft": 0.12, "v2v_hd": 0.43, "v2v_fhd": 0.54},  # FLUX 3 Video, Sept 2026; settled credits win when present
-    "gpt_image": {"gpt-image-2.5": {"low": 0.006, "medium": 0.015, "high": 0.035},   # Sunburst (default) at 1K, measured 2026-09-11
+    # 2.6 (default since 2026-11-05) = the measured 2.5 rate + the extra output tokens 2.6 bills at 1K 16:9 (OpenAI calculator:
+    # low 504 vs 120, medium 924 vs 280 tokens; high and up equal). xhigh/max: calculator + ~$0.003 input. Not yet measured live.
+    "gpt_image": {"gpt-image-2.6": {"low": 0.018, "medium": 0.034, "high": 0.035, "xhigh": 0.060, "max": 0.132},
+                  "gpt-image-2.5": {"low": 0.006, "medium": 0.015, "high": 0.035},   # 2.5 Sunburst at 1K, measured 2026-09-11
                   "gpt-image-2": {"low": 0.016, "medium": 0.063, "high": 0.25}},     # stills made before v2.3, or runs that fell back
     "gemini_video_call": 0.02,                                              # 3.8 Flash on a ≤60 s clip
     "elevenlabs_tts_1k_chars": 0.30, "elevenlabs_music_track": 0.50, "elevenlabs_sfx": 0.05,
@@ -35,8 +38,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project"); ap.add_argument("--seedance-dirs", default="eras,clips", help="folders whose sidecar-less mp4s are Seedance takes")
     ap.add_argument("--ltx-dirs", default=""); ap.add_argument("--image-quality", default="medium", help="assumed quality when a still has no sidecar")
-    ap.add_argument("--image-model", default="gpt-image-2.5", choices=sorted(RATES["gpt_image"]),
-                    help="price stills at this model's rates (gpt-image-2 for projects made before v2.3 or runs that fell back)")
+    ap.add_argument("--image-model", default="gpt-image-2.6", choices=sorted(RATES["gpt_image"]),
+                    help="price stills at this model's rates (gpt-image-2.5 for projects made 2026-09-11 → 11-05, gpt-image-2 before "
+                         "v2.3). Stills carry no model sidecar: if the 2.6 runs printed 'Falling back to gpt-image-2.5-*', price them as 2.5")
     a = ap.parse_args(); P = a.project; total = 0.0; lines = []
     # Omni (+ FLUX 3 sidecars, which carry provider=flux3)
     by = {}; flux_n = 0; flux_s = 0.0; flux_cost = 0.0
@@ -85,6 +89,9 @@ def main():
             except Exception:
                 pass
         q[qual] += 1
+    vec = [f for f in glob.glob(f"{P}/**/*.svg", recursive=True) + glob.glob(f"{P}/**/*.gif", recursive=True) if not SKIP.search(f)]
+    if vec:  # GPT Image 2.6 SVG/GIF: SVG adds the author model's tokens, GIF scales with frames — no flat rate
+        lines.append(("SVG / GIF files (not priced: author tokens / frames vary — check the OpenAI dashboard)", f"{len(vec)} files", 0.0))
     for qual, n in q.items():
         rates = RATES["gpt_image"][a.image_model]
         note = "" if qual in rates else " — no measured rate, priced as high"

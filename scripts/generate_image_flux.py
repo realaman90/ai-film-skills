@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""(ALTERNATIVE — the default still model is GPT Image 2.5 Sunburst: scripts/generate_image_gpt.py)
+"""(ALTERNATIVE — the default still model is GPT Image 2.6 Sunburst: scripts/generate_image_gpt.py)
 Generate / edit images with FLUX 3 Image (Black Forest Labs) — docs.bfl.ai/flux_3/flux3_image_overview
 
 One endpoint for text-to-image, edits and multi-reference:

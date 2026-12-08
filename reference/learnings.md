@@ -815,3 +815,112 @@ prompts live in the project (`refs/timeline_v1_jury.json`, `refs/timeline_v2_jur
 - **Two bugs passed every per-scene test and broke only in the assembled video.** Root selectors break at mount (the
   scene renders black or in Times), and `visibility: visible` leaks through the hidden host (render only). Check the
   assembled page, then look at the **render's** frame sheet.
+
+## 2026-09-28 — A frame-exact choreography prompt transfers motion, not meaning (KontentPlus sting)
+
+- **Test:** a pasted 12 s "product sting" prompt (Whop course app defaults, every coordinate and frame given) run with
+  KontentPlus inputs. Execution matched the spec to the frame; the verdict was *fine, not cool*, below the 27 Sep
+  lyric video and the 4 Sep intro.
+- **Why it fell short:** the prompt described *how* a template moves and never *what* the film says. No one-sentence
+  message, no buyer, no problem, no proof; the product's slots (pill, window, lesson page, card labels) were another
+  company's content with the name swapped. A generic "prompt box types, answer page scrolls" beat proves nothing.
+- **What the better films had:** a premise or mechanism in one sentence, words carrying the story (VO, lyrics, kinetic
+  type), native product beats that show *work done* (a real post, a lead count, an approve click), and sound as the
+  spine rather than a bed added last.
+- **Keep the craft, move it down the stack.** The sting's rules are good *execution gates*: cuts land 2 frames before
+  a beat, blur follows speed and direction, shots enter moving (exp ease-out), no crossfades, one shared cursor, a
+  `seek(f)` pure function, a stills checkpoint before the full render. Use them after G1–G3, never as the brief.
+- **Choreography prompts leak their source.** Any slot the input list doesn't name (pills, window icons, card labels,
+  typing length) keeps the template's content. If you adopt such a prompt, list every slot as an input and give it a
+  fit rule (long names, long prompts, few brand colours).
+- **Keep yesterday's technique, not its mood.** The 27 Sep lyric video read a little dystopian (ink-black HUD, deadpan
+  vocal) for a sales-facing piece. What transfers: three.js depth, kinetic type on the beat, sound as the spine,
+  parallel scene builders. For customer-facing work, run the same machinery in a bright, optimistic look.
+
+## 2026-11-05 — GPT Image 2.6: what the docs didn't say
+
+- **The API validates parameters before it checks model access.** A request to a model the project can't use yet still
+  returns `400` for a bad value, and `403 model_not_found` only once every value is valid. So you can test new
+  parameters for free before access arrives: a 403 means "accepted". That is how we found that SVG needs
+  `svg: {model: …}` (`gpt-5.5`, `gpt-6-astra`, `gpt-6.1-terra` pass; unknown ids return 404) and that GIF `frame_count`
+  stops at 16, although the guide says 64.
+- **2.5 rejects `complexity`** (`400 Complexity 'low' is not supported for this image model`). Any fallback from 2.6 to 2.5
+  must drop it, or the fallback itself fails. SVG and GIF can't fall back at all.
+- **Same price per token does not mean the same price per image.** 2.6 bills 4.2× the output tokens at `low` and 3.3× at
+  `medium` (OpenAI's own calculator source). `high` and above are unchanged, so heroes cost the same and drafts cost
+  1–2 cents more. Read the calculator before you quote a price.
+- **Markup works on 2.5 too, via a JSON edit request** (`images: [{image_url}]` + `markup: {image_url}`, base64 data URLs),
+  so an older SDK without a `markup=` kwarg is fine. Live test: a red circle around a mug → recoloured and the circle
+  removed, 14 s, low quality.
+- **A toggle that says "Allowed" in the project's model list is not access yet.** Right after enabling, the same project
+  still answered `403 model_not_found` (as with 2.5, which flapped for ~20 min). Keep the fallback on and re-probe later.
+- **2.6 went live the same day.** About 1.5 h after the first 403, with 2.6 enabled in both OpenAI projects, all three
+  keys answered 200. First real renders, 2026-11-05:
+  - **GIF works as documented:** 9 and 12 frames at 512×512, exact frame timing, infinite loop, ~25 s and ~$0.06 each at
+    medium. The guide's loop rule works: "starting frame … returns to the same starting position … locked-off camera"
+    gave seamless loops (steam thinning back to a wisp, a paper plane gliding out and back).
+  - **SVG needs a writer model the project actually has.** `gpt-5.5` passes validation but our project answers 404 for it,
+    so the script default is now `gpt-6.1-terra`. `gpt-6-astra` hit three 502s in a row. One SVG took **~4 minutes**
+    ($0.04): clean, 3 paths plus a text element, correct wordmark. Don't use it in a tight loop.
+  - **Edits must keep the source's shape.** A 1:1 photo edited at the old 16:9 default came back letterboxed (black or
+    white bars) or recomposed. The scripts now default an edit's aspect to the source image's.
+  - **2.5 invents slogan text; 2.6 doesn't.** In every office shot 2.5 added posters ("Better Ideas Fewer Ads"), slogan
+    mugs and book titles nobody asked for. 2.6 left the walls honest and followed every staging instruction. With 2.5,
+    add "no posters or printed slogans".
+  - **Price check, measured:** at `high` 2.5 and 2.6 Sunburst used the same 1,078 output tokens ($0.033) for a 16:9 1K
+    still. At `medium` 2.6 used 924 vs 280 tokens ($0.029 vs $0.009). `complexity` changed time only (low 14 s, high
+    23 s), not tokens.
+
+## 2026-12-08 — Nano Banana 3: the upgrade, and a test card against GPT Image 2.6 Sunburst
+
+**The upgrade**
+
+- **The Gemini still script talks REST now** (`gemini-nano-banana-3`, Interactions API, header `Api-Revision: 2026-05-20`,
+  the same route Omni uses). The SDK version had a silent fault: when the installed `google-genai` had no
+  `ImageConfig.image_size` (the case on the Mac that runs the picker), `--size` was dropped with a NOTE nobody read, so
+  its "2K" Gemini stills were 1K. Plain `urllib` has no SDK version to drift. Lesson: after any model switch, read the pixel size of the saved file.
+- **Size strings are `512` `1K` `2K` `4K` `8K`.** `512px` is a 400. Nano Banana 3's sizes are its own: 16:9 at `1K` is
+  1344×756 and at `2K` is 2720×1530 (4.2 MP, against Sunburst's 2048×1152). An edit comes back at 1K unless you pass
+  `--size`; a mask edit returns the base's size; an upscale is 2× the input; layers come back at the API's size for that
+  shape, so stack them on the returned `layer0`, not on the original file.
+- **Read images only from `model_output` steps.** `thought` steps can carry draft images; saving the first image found
+  would save a draft.
+- **A transparent background needs the flag** (`--background transparent`). Asked for in words alone, the model may paint a
+  checkerboard. Check the alpha channel, not the look.
+- **One request, one bill.** An adversarial review of the first version found five ways the retry loop could pay twice:
+  it re-sent after a 5xx, after a dropped connection, after a failed status poll, at the poll deadline, and after an
+  answer with no image. The rule now, and for every paid generation script: re-send only when the API clearly turned the
+  request away (HTTP 429 / 503, or no connection at all). Once it is accepted, poll the same interaction id; anything
+  else stops with the reason and the id. A mock server with one case per failure is quick to write and now guards the rule.
+- **Prices (model page, 2026-12-08):** image output $0.034 (1K) · $0.050 (2K) · $0.113 (4K) · $0.340 (8K), plus thinking
+  tokens at $7.50 / 1M. Measured: 1K $0.036–0.040, 2K $0.054–0.067, upscale to 2K $0.050 (no thinking tokens), a layer
+  decomposition at 1K with `--thinking high` $0.093. No free tier: a 429 that says `limit: 0` means the key's project has
+  no billing, not that you are going too fast.
+
+**The test card** (11 prompts across six jobs, both models, two runs each = 44 images, $2.72; one reviewer; images and
+scores in `model-tests/nb3-vs-sunburst-2026-12-08/` on the machine that ran it)
+
+| Job | Result | What decided it |
+|---|---|---|
+| Photo with people | Sunburst | More candid light, skin and faces. Nano Banana 3 follows the brief more literally (the standing desk, every action) but its office shots look like stock photography. |
+| Cut-out on transparent | Tie on quality | Both return real alpha. Nano Banana 3: 19 s and $0.055 against 35 s and $0.107, finer fur, but a faint pale edge fringe that shows on dark backgrounds. |
+| Exact words | Tie | 0 wrong characters in all 8 images (ö, en dash, six prices). Text is no longer a Sunburst-only job. Nano Banana 3 once added a title nobody asked for. |
+| Edit one object | **Nano Banana 3** | It changed the named object and nothing else. Sunburst re-rendered the whole frame. |
+| Brand look from a reference | Sunburst, narrowly | Nano Banana 3 matched the understated look better but painted a real Renault badge and garbled lettering on the van. |
+| Layered website hero | Tie | Both keep the headline area empty. One of Nano Banana 3's two layers stopped short of the frame edge. |
+
+- **Edits are the one clear win, and it was measured, not judged.** Outside the edited area Nano Banana 3 changed 0% of
+  pixels by more than 8/255 (PSNR 50 dB). Sunburst changed 24–31% (PSNR 28 dB): the picture looks the same at a glance,
+  but faces, hair and props have all moved a little, which breaks a storyboard that is already approved. Two follow-up
+  checks: Sunburst at `--complexity low` (the setting meant for narrow edits) still redrew the frame (27–41%), and Nano
+  Banana 3 editing a Sunburst-made still held it steady too (0.2%, PSNR 44 dB). So "change only X" goes to Nano Banana 3
+  first, whichever model made the still.
+- **Sunburst stays the default** for a first still: people look more real, and it never surprised us with a logo.
+- **Prompt habits Nano Banana 3 needs:** "No title, no other text, no decoration." on posters and menus; "No brand logos
+  or badges, no lettering on the vehicle." on anything with a car; "touching the bottom and right edges of the frame" for
+  an object that must run off the frame; documentary cues (available light, unposed, mid-task) for people.
+- **Check a cut-out on a dark backdrop before you ship it.** On white both models look perfect; the fringe only shows on dark.
+- **Seconds were measured with four requests in flight per provider** (Nano Banana 3 26 s, Sunburst 31 s on average), so
+  treat them as a comparison, not as single-call latency.
+- **The limits of this test:** two runs per prompt, one reviewer, and each model edited its own image in the edit test. A
+  one-point gap is a lean, not a result. 4K and 8K output were not part of the card.
